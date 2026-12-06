@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="SmtOrders.Api/SmtOrders.Api.csproj" />
+  <Project Path="SmtOrders.Application/SmtOrders.Application.csproj" />
+  <Project Path="SmtOrders.Domain/SmtOrders.Domain.csproj" />
+  <Project Path="SmtOrders.Infrastructure/SmtOrders.Infrastructure.csproj" />
+  <Project Path="SmtOrders.Tests/SmtOrders.Tests.csproj" />
+  <Project Path="SmtOrders.Web/SmtOrders.Web.csproj" />
+</Solution>
