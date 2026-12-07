@@ -2,4 +2,5 @@
 
 public class Order : BaseEntity
 {
+    public string Description { get; set; } = string.Empty;
 }
