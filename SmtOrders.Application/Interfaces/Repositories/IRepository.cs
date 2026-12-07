@@ -1,6 +1,6 @@
 ﻿using SmtOrders.Domain.Entities;
 
-namespace SmtOrders.Application.Interfaces;
+namespace SmtOrders.Application.Interfaces.IRepositories;
 
 public interface IRepository<T> where T : BaseEntity
 {

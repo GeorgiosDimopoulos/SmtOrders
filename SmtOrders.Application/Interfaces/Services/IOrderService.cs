@@ -1,6 +1,6 @@
 using SmtOrders.Application.DTOs;
 
-namespace SmtOrders.Application.Interfaces;
+namespace SmtOrders.Application.Interfaces.IServices;
 
 public interface IOrderService
 {
