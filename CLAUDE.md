@@ -30,3 +30,11 @@ Clean-architecture layering. Project references run: `Api → Application, Infra
 - **Domain** (`Entities/`): `Order` 1─* `Board` 1─* `Component`, all deriving from `BaseEntity` (`Id`, `CreatedAt`, nullable `UpdatedAt`).
 - **Infrastructure**: `AppDbContext` (`DataAccess/`) and `Migrations/`. The context configures the relationships with cascade delete and requires `Description` (max 500) on all three entities. It also overrides both `SaveChanges` and `SaveChangesAsync` to stamp `UpdatedAt` on modified `BaseEntity` entries, so keep any new save path going through those.
 - **Api**: `Program.cs` registers `AppDbContext` with SQLite using the `DefaultConnection` connection string (`Data Source=smtorders.db`, resolved relative to the working directory). OpenAPI is mapped only in Development. Use `SmtOrders.Api.http` for manual requests. `*.db` files are gitignored.
+
+## Conventions
+- Light Clean Architecture: no CQRS, MediatR or AutoMapper.
+- Repository interfaces live in Application; implementations in Infrastructure.
+- API returns DTOs (Application/DTOs), never entities; manual mapping via ToDto() extensions.
+- DI registration via AddApplication() / AddInfrastructure() extension methods.
+- Logging with Serilog; unit tests with xUnit + Moq.
+- Git: one feature branch per block, PR into main, Conventional Commits (feat:, fix:, chore:, test:, docs:).
