@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+SMT (surface-mount) orders system on .NET 10: an ASP.NET Core Web API, a Blazor WebAssembly front end, and EF Core with SQLite. The solution file is `SmtOrders.slnx`. Work is still early-stage: the API has only `AddControllers()` wired up and no controllers yet, `SmtOrders.Application` and `SmtOrders.Tests` are empty, and `SmtOrders.Web` is the unmodified Blazor template (Counter/Weather pages).
+
+## Commands
+
+```bash
+dotnet build SmtOrders.slnx
+dotnet run --project SmtOrders.Api          # https://localhost:7055, http://localhost:5119
+dotnet run --project SmtOrders.Web          # Blazor WASM dev server
+dotnet test                                 # xUnit (SmtOrders.Tests)
+dotnet test --filter "FullyQualifiedName~SomeTestName"   # single test
+```
+
+EF migrations live in the Infrastructure project, but the Api project is the startup project (it holds the connection string and `Microsoft.EntityFrameworkCore.Design`):
+
+```bash
+dotnet ef migrations add <Name> --project SmtOrders.Infrastructure --startup-project SmtOrders.Api
+dotnet ef database update --project SmtOrders.Infrastructure --startup-project SmtOrders.Api
+```
+
+## Architecture
+
+Clean-architecture layering. Project references run: `Api → Application, Infrastructure`; `Application → Domain`; `Infrastructure → Application`. `Domain` has no dependencies. `Web` is standalone and does not reference the other projects yet.
+
+- **Domain** (`Entities/`): `Order` 1─* `Board` 1─* `Component`, all deriving from `BaseEntity` (`Id`, `CreatedAt`, nullable `UpdatedAt`).
+- **Infrastructure**: `AppDbContext` (`DataAccess/`) and `Migrations/`. The context configures the relationships with cascade delete and requires `Description` (max 500) on all three entities. It also overrides both `SaveChanges` and `SaveChangesAsync` to stamp `UpdatedAt` on modified `BaseEntity` entries, so keep any new save path going through those.
+- **Api**: `Program.cs` registers `AppDbContext` with SQLite using the `DefaultConnection` connection string (`Data Source=smtorders.db`, resolved relative to the working directory). OpenAPI is mapped only in Development. Use `SmtOrders.Api.http` for manual requests. `*.db` files are gitignored.
