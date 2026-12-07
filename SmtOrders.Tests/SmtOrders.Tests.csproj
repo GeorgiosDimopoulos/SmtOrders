@@ -15,7 +15,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\SmtOrders.Application\SmtOrders.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="DbRepositories\" />
+    <Folder Include="Services\" />
   </ItemGroup>
 
 </Project>
