@@ -18,7 +18,7 @@ public static class OrderMappings
         return new Order
         {
             Description = dto.Description,
-            OrderDate = dto.OrderDate
+            OrderDate = dto.OrderDate!.Value
         };
     }
 

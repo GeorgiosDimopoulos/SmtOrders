@@ -16,7 +16,7 @@ public record CreateOrderDto
     public string Description { get; set; } = string.Empty;
 
     [Required]
-    public DateTime OrderDate { get; set; }
+    public DateTime? OrderDate { get; set; }
 }
 
 public record UpdateOrderDto
