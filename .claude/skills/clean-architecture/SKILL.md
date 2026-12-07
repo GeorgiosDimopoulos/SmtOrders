@@ -29,7 +29,8 @@ Never add a reference that points outward (e.g. Application → Infrastructure, 
 
 ## Where things go
 
-- **Repository interfaces** → `Application/Abstractions/`. Implementations → `Infrastructure/DataAccess/`.
+- **Repository and service interfaces** → `Application/Interfaces/`. Service implementations → `Application/Services/`.
+- **Repository implementations** → `Infrastructure/Repositories/`. `AppDbContext` stays in `Infrastructure/DataAccess/`.
 - **DTOs** → `Application/DTOs/` (records). Controllers return and accept DTOs, never entities.
 - **Mapping** → manual `ToDto()` / `ToEntity()` extension methods next to the DTOs.
 - **Business logic** → Application services (`OrderService`), not controllers and not repositories.
