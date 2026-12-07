@@ -38,3 +38,10 @@ Clean-architecture layering. Project references run: `Api → Application, Infra
 - DI registration via AddApplication() / AddInfrastructure() extension methods.
 - Logging with Serilog; unit tests with xUnit + Moq.
 - Git: one feature branch per block, PR into main, Conventional Commits (feat:, fix:, chore:, test:, docs:).
+
+## Skills Usage
+
+- Check available project skills when processing a task.
+- Automatically use relevant skills when applicable.
+- Combine multiple skills when necessary.
+- Follow the instructions in the relevant SKILL.md files.
