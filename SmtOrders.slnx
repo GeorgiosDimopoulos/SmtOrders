@@ -1,4 +1,13 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="CLAUDE.md" />
+  </Folder>
+  <Folder Name="/Solution Items/.claude/">
+    <File Path=".claude/skills/clean-architecture/SKILL.md" />
+    <File Path=".claude/skills/dotnet-development/SKILL.md" />
+    <File Path=".claude/skills/ef-core/SKILL.md" />
+    <File Path=".claude/skills/unit-testing/SKILL.md" />
+  </Folder>
   <Project Path="SmtOrders.Api/SmtOrders.Api.csproj" />
   <Project Path="SmtOrders.Application/SmtOrders.Application.csproj" />
   <Project Path="SmtOrders.Domain/SmtOrders.Domain.csproj" />
