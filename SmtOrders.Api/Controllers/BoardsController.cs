@@ -1,63 +1,49 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SmtOrders.Application.DTOs;
-using SmtOrders.Application.Services;
+using SmtOrders.Application.Interfaces.IServices;
 
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+namespace SmtOrders.Api.Controllers;
 
-namespace SmtOrders.Api.Controllers
+[Route("api/[controller]")]
+[ApiController]
+public class BoardsController(IBoardService boardService) : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class BoardsController(BoardService boardService) : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<BoardDto>>> GetAll(CancellationToken cancellationToken)
     {
-        // GET: api/<BoardsController>
-        [HttpGet]
-        public async Task<IEnumerable<BoardDto>> Get(CancellationToken cancellationToken)
+        return Ok(await boardService.GetAllAsync(cancellationToken));
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<BoardDto>> GetById(int id, CancellationToken cancellationToken)
+    {
+        var board = await boardService.GetByIdAsync(id, cancellationToken);
+        return board is null ? NotFound() : Ok(board);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<BoardDto>> Create([FromBody] CreateBoardDto dto, CancellationToken cancellationToken)
+    {
+        var created = await boardService.CreateAsync(dto, cancellationToken);
+        if (created is null)
         {
-            return await boardService.GetAllAsync(cancellationToken);
+            return BadRequest($"Order with ID {dto.OrderId} was not found.");
         }
 
-        // GET api/<BoardsController>/5
-        [HttpGet("{id}")]
-        public async Task<BoardDto> Get(int id, CancellationToken cancellationToken)
-        {
-            return await boardService.GetByIdAsync(id, cancellationToken) ?? throw new Exception($"Board with id {id} not found");
-        }
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+    }
 
-        // POST api/<BoardsController>
-        [HttpPost]
-        public async Task Post([FromBody] int id, [FromBody] string description, [FromBody] int length, [FromBody] int width)
-        {
-            var boardDto = new CreateBoardDto
-            {
-                Description = description,
-                Length = length,
-                OrderId = id,
-                Width = width
-            };
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateBoardDto dto, CancellationToken cancellationToken)
+    {
+        var updated = await boardService.UpdateAsync(id, dto, cancellationToken);
+        return updated ? NoContent() : NotFound();
+    }
 
-            await boardService.CreateAsync(boardDto, CancellationToken.None);
-        }
-
-        // PUT api/<BoardsController>/5
-        [HttpPut("{id}")]
-        public async Task Put(int id, [FromBody] string description, [FromBody] int length, [FromBody] int width)
-        {
-            var boardDto = new UpdateBoardDto
-            {
-                Description = description,
-                Length = length,
-                Width = width
-            };
-
-            await boardService.UpdateAsync(id, boardDto, CancellationToken.None);
-        }
-
-        // DELETE api/<BoardsController>/5
-        [HttpDelete("{id}")]
-        public async Task Delete(int id)
-        {
-            await boardService.DeleteAsync(id, CancellationToken.None);
-        }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var deleted = await boardService.DeleteAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 }

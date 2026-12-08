@@ -1,60 +1,44 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SmtOrders.Application.DTOs;
-using SmtOrders.Application.Services;
+using SmtOrders.Application.Interfaces.IServices;
 
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+namespace SmtOrders.Api.Controllers;
 
-namespace SmtOrders.Api.Controllers
+[Route("api/[controller]")]
+[ApiController]
+public class OrdersController(IOrderService orderService) : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class OrdersController(OrderService orderService) : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetAll(CancellationToken cancellationToken)
     {
-        // GET: api/<OrdersController>
-        [HttpGet]
-        public async Task<IEnumerable<OrderDto>> Get(CancellationToken cancellationToken)
-        {
-            return await orderService.GetAllAsync(cancellationToken);
-        }
+        return Ok(await orderService.GetAllAsync(cancellationToken));
+    }
 
-        // GET api/<OrdersController>/5
-        [HttpGet("{id}")]
-        public async Task<OrderDto> Get(int id, CancellationToken cancellationToken)
-        {
-            return await orderService.GetByIdAsync(id, cancellationToken) ?? throw new Exception($"Order with id {id} not found");
-        }
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<OrderDto>> GetById(int id, CancellationToken cancellationToken)
+    {
+        var order = await orderService.GetByIdAsync(id, cancellationToken);
+        return order is null ? NotFound() : Ok(order);
+    }
 
-        // POST api/<OrdersController>
-        [HttpPost]
-        public async Task Post([FromBody] string value)
-        {
-            var orderDto = new CreateOrderDto
-            {
-                Description = value,
-                OrderDate = DateTime.UtcNow
-            };
+    [HttpPost]
+    public async Task<ActionResult<OrderDto>> Create([FromBody] CreateOrderDto dto, CancellationToken cancellationToken)
+    {
+        var created = await orderService.CreateAsync(dto, cancellationToken);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+    }
 
-            await orderService.CreateAsync(orderDto, CancellationToken.None);
-        }
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateOrderDto dto, CancellationToken cancellationToken)
+    {
+        var updated = await orderService.UpdateAsync(id, dto, cancellationToken);
+        return updated ? NoContent() : NotFound();
+    }
 
-        // PUT api/<OrdersController>/5
-        [HttpPut("{id}")]
-        public async Task Put(int id, [FromBody] string value)
-        {
-            var orderDto = new UpdateOrderDto
-            {
-                Description = value,
-                OrderDate = DateTime.UtcNow
-            };
-
-            await orderService.UpdateAsync(id, orderDto, CancellationToken.None);
-        }
-
-        // DELETE api/<OrdersController>/5
-        [HttpDelete("{id}")]
-        public async Task Delete(int id)
-        {
-            await orderService.DeleteAsync(id, CancellationToken.None);
-        }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var deleted = await orderService.DeleteAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 }

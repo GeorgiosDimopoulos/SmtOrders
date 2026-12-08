@@ -2,47 +2,48 @@
 using SmtOrders.Application.DTOs;
 using SmtOrders.Application.Interfaces.IServices;
 
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+namespace SmtOrders.Api.Controllers;
 
-namespace SmtOrders.Api.Controllers
+[Route("api/[controller]")]
+[ApiController]
+public class ComponentsController(IComponentService componentService) : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class ComponentsController(IComponentService componentService) : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<ComponentDto>>> GetAll(CancellationToken cancellationToken)
     {
-        // GET: api/<ComponentsController>
-        [HttpGet]
-        public async Task<IEnumerable<ComponentDto>> Get(CancellationToken cancellationToken)
+        return Ok(await componentService.GetAllAsync(cancellationToken));
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ComponentDto>> GetById(int id, CancellationToken cancellationToken)
+    {
+        var component = await componentService.GetByIdAsync(id, cancellationToken);
+        return component is null ? NotFound() : Ok(component);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<ComponentDto>> Create([FromBody] CreateComponentDto dto, CancellationToken cancellationToken)
+    {
+        var created = await componentService.CreateAsync(dto, cancellationToken);
+        if (created is null)
         {
-            return await componentService.GetAllAsync(cancellationToken);
+            return BadRequest($"Board with ID {dto.BoardId} was not found.");
         }
 
-        // GET api/<ComponentsController>/5
-        [HttpGet("{id}")]
-        public async Task<ComponentDto> Get(int id, CancellationToken cancellationToken)
-        {
-            return await componentService.GetByIdAsync(id, cancellationToken) ?? throw new Exception($"Component with id {id} not found");
-        }
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+    }
 
-        // POST api/<ComponentsController>
-        [HttpPost]
-        public async Task Post([FromBody] CreateComponentDto componentDto)
-        {
-            await componentService.CreateAsync(componentDto, CancellationToken.None);
-        }
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateComponentDto dto, CancellationToken cancellationToken)
+    {
+        var updated = await componentService.UpdateAsync(id, dto, cancellationToken);
+        return updated ? NoContent() : NotFound();
+    }
 
-        // PUT api/<ComponentsController>/5
-        [HttpPut("{id}")]
-        public async Task Put(int id, [FromBody] UpdateComponentDto componentDto)
-        {
-            await componentService.UpdateAsync(id, componentDto, CancellationToken.None);
-        }
-
-        // DELETE api/<ComponentsController>/5
-        [HttpDelete("{id}")]
-        public async Task Delete(int id)
-        {
-            await componentService.DeleteAsync(id, CancellationToken.None);
-        }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        var deleted = await componentService.DeleteAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 }
