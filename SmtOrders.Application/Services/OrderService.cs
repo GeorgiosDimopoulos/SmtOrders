@@ -17,7 +17,7 @@ public class OrderService(IOrderRepository ordersRepository, IUnitOfWork unitOfW
 
     public async Task<OrderDto?> GetByIdAsync(int id, CancellationToken token = default)
     {
-        var order = await ordersRepository.GetOrderWithBoardsAsync(id, token);
+        var order = await ordersRepository.GetOrderWithBoardsAndComponentsAsync(id, token);
         if (order == null)
         {
             logger.LogWarning("Order with ID {OrderId} was not found.", id);
