@@ -7,7 +7,7 @@ namespace SmtOrders.Infrastructure.Repositories;
 
 public class OrderRepository(AppDbContext appDbContext) : Repository<Order>(appDbContext), IOrderRepository
 {
-    public async Task<Order?> GetOrderWithBoardsAndComponentsAsync(int id, CancellationToken token = default)
+    public async Task<Order?> GetOrderByIdWithBoardsAndComponentsAsync(int id, CancellationToken token = default)
     {
         return await AppDbSets.Include(o => o.Boards)
                               .ThenInclude(b => b.Components)
