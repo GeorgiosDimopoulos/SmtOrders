@@ -12,7 +12,7 @@ Targets .NET 10. For which project a type belongs in, see the `clean-architectur
 - File-scoped namespaces; nullable reference types stay enabled. Don't suppress warnings with `!` unless EF requires it (navigation properties).
 - Async all the way: methods that hit the database are `async Task<T>`, named `...Async`, and accept a `CancellationToken ct = default`. Never use `.Result` or `.Wait()`.
 - DTOs are `record`s. Entities are classes.
-- Constructor injection only. Register services through `AddApplication()` / `AddInfrastructure()`, not in `Program.cs`.
+- Constructor injection only. Register services through `AddApplicationServices()` / `AddInfrastructureServices()`, not in `Program.cs`.
 - Controllers: `[ApiController]`, thin, return `ActionResult<TDto>`. Missing resource → `NotFound()`, invalid input → `BadRequest()` / validation problem, create → `CreatedAtAction`.
 - Validate request DTOs with data annotations. Don't add FluentValidation without asking.
 - Logging uses Serilog through `ILogger<T>` with structured templates (`"Order {OrderId} created"`), never string interpolation. Don't log whole entities.

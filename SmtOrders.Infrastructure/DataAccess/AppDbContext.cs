@@ -1,9 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SmtOrders.Application.Interfaces;
 using SmtOrders.Domain.Entities;
 
 namespace SmtOrders.Infrastructure.DataAccess;
 
-public class AppDbContext : DbContext
+public class AppDbContext : DbContext, IUnitOfWork
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 

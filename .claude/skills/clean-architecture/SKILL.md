@@ -20,9 +20,9 @@ Api ──► Application ──► Domain
 | Layer | Contains | May reference |
 |---|---|---|
 | **Domain** | Entities (`Order`, `Board`, `Component`, `BaseEntity`) | nothing |
-| **Application** | Repository/service interfaces, services, DTOs, mapping extensions, `AddApplication()` | Domain |
-| **Infrastructure** | `AppDbContext`, migrations, repository implementations, `AddInfrastructure()` | Application (Domain comes transitively) |
-| **Api** | Controllers, `Program.cs` (composition root) | Application, Infrastructure (only to call `AddInfrastructure()`) |
+| **Application** | Repository/service interfaces, services, DTOs, mapping extensions, `AddApplicationServices()` | Domain |
+| **Infrastructure** | `AppDbContext`, migrations, repository implementations, `AddInfrastructureServices()` | Application (Domain comes transitively) |
+| **Api** | Controllers, `Program.cs` (composition root) | Application, Infrastructure (only to call `AddInfrastructureServices()`) |
 | **Web** (Blazor WASM) | Pages and components | **No project references to the server layers.** Talks to the Api over HTTP. |
 
 Never add a reference that points outward (e.g. Application → Infrastructure, Domain → anything).
@@ -43,7 +43,7 @@ Never add a reference that points outward (e.g. Application → Infrastructure, 
 2. Application: define the DTOs, the repository interface method, and the service method with its mapping.
 3. Infrastructure: implement the repository method; add a migration if the model changed.
 4. Api: add a thin controller action that calls the service and maps results to status codes (404 for missing, 400 for invalid input).
-5. Register new services in `AddApplication()` / `AddInfrastructure()`, never directly in `Program.cs`.
+5. Register new services in `AddApplicationServices()` / `AddInfrastructureServices()`, never directly in `Program.cs`.
 6. Add unit tests for the service (see the `unit-testing` skill).
 
 ## Don'ts

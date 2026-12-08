@@ -17,10 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\SmtOrders.Application\SmtOrders.Application.csproj" />
     <ProjectReference Include="..\SmtOrders.Infrastructure\SmtOrders.Infrastructure.csproj" />
   </ItemGroup>
