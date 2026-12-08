@@ -46,7 +46,7 @@ public class OrdersServiceTests
     {
         // Arrange
         _orderRepository.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
-                        .ReturnsAsync(([]));
+                        .ReturnsAsync([]);
 
         // Act
         var result = await _orderService.GetAllAsync();
@@ -65,7 +65,7 @@ public class OrdersServiceTests
     {
         // Arrange
         var order = new Order { Id = 10, Description = "TestOrder1", OrderDate = DateTime.UtcNow };
-        _orderRepository.Setup(r => r.GetOrderByIdWithBoardsAndComponentsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+        _orderRepository.Setup(r => r.GetOrderByIdWithBoardsAndComponentsAsync(10, It.IsAny<CancellationToken>()))
                         .ReturnsAsync(order);
 
         // Act
@@ -112,6 +112,7 @@ public class OrdersServiceTests
         _orderRepository.Verify(r => r.AddAsync(It.Is<Order>(o => o.Description == "New Order"), It.IsAny<CancellationToken>()), Times.Once);
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
+
     #endregion
 
     #region UpdateAsync
@@ -165,6 +166,7 @@ public class OrdersServiceTests
 
         // Assert
         Assert.True(result);
+        _orderRepository.Verify(r => r.Delete(order), Times.Once);
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -172,14 +174,16 @@ public class OrdersServiceTests
     public async Task DeleteAsync_OrderMissing_ReturnsFalseAndDoesNotSave()
     {
         // Arrange
-        _orderRepository.Verify(r => r.Delete(It.IsAny<Order>()), Times.Never);
+        _orderRepository.Setup(r => r.GetByIdAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync((Order?)null);
 
         // Act
         var result = await _orderService.DeleteAsync(5);
 
         // Assert
         Assert.False(result);
+        _orderRepository.Verify(r => r.Delete(It.IsAny<Order>()), Times.Never);
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
+
     #endregion
 }
