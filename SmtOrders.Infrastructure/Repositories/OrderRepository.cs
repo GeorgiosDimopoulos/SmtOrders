@@ -9,10 +9,9 @@ public class OrderRepository(AppDbContext appDbContext) : Repository<Order>(appD
 {
     public async Task<Order?> GetOrderWithBoardsAndComponentsAsync(int id, CancellationToken token = default)
     {
-        return await appDbContext.Set<Order>()
-                                 .Include(o => o.Boards)
-                                 .ThenInclude(b => b.Components)
-                                 .AsNoTracking()
-                                 .FirstOrDefaultAsync(o => o.Id == id, token);
+        return await AppDbSets.Include(o => o.Boards)
+                              .ThenInclude(b => b.Components)
+                              .AsNoTracking()
+                              .FirstOrDefaultAsync(o => o.Id == id, token);
     }
 }
