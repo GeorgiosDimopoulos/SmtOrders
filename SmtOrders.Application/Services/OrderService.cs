@@ -62,10 +62,9 @@ public class OrderService(IOrderRepository ordersRepository, IUnitOfWork unitOfW
             return false;
         }
 
-        ordersRepository.Update(orderEntity);
-        await unitOfWork.SaveChangesAsync(token);
-
         orderEntity.UpdateEntity(dto);
+        ordersRepository.Update(orderEntity);
+        await unitOfWork.SaveChangesAsync(token);                
 
         logger.LogInformation("Order with ID {OrderId} has been updated.", id);
         return true;
