@@ -63,7 +63,6 @@ public class OrderService(IOrderRepository ordersRepository, IUnitOfWork unitOfW
         }
 
         orderEntity.UpdateEntity(dto);
-        ordersRepository.Update(orderEntity);
         await unitOfWork.SaveChangesAsync(token);                
 
         logger.LogInformation("Order with ID {OrderId} has been updated.", id);

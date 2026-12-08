@@ -75,7 +75,6 @@ public class BoardService(
         }
 
         board.UpdateEntity(dto);
-        boardsRepository.Update(board);
         await unitOfWork.SaveChangesAsync(token);
 
         logger.LogInformation("Board with ID {BoardId} has been updated.", id);
