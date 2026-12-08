@@ -54,9 +54,9 @@ public class AppDbContext : DbContext, IUnitOfWork
              .IsRequired()
              .HasMaxLength(500);
 
-            e.HasMany(o => o.Components)
-             .WithOne(b => b.Board)
-             .HasForeignKey(b => b.BoardId)
+            e.HasMany(b => b.Components)
+             .WithOne(c => c.Board)
+             .HasForeignKey(c => c.BoardId)
              .OnDelete(DeleteBehavior.Cascade);
         });
 

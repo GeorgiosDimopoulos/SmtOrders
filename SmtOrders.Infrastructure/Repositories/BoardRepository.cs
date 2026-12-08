@@ -11,7 +11,7 @@ public class BoardRepository(AppDbContext appDbContext) : Repository<Board>(appD
     {
         return await AppDbSets.Include(b => b.Components)
                                .AsNoTracking()
-                               .ToListAsync(token);       
+                               .ToListAsync(token);
     }
 
     public async Task<Board?> GetBoardWithComponentsAsync(int id, CancellationToken token = default)

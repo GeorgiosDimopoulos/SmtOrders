@@ -29,9 +29,4 @@ public class Repository<T>(AppDbContext context) : IRepository<T> where T : Base
     {
         AppDbSets.Remove(entity);
     }
-
-    public void Update(T entity)
-    {
-        AppDbSets.Update(entity);
-    }
 }

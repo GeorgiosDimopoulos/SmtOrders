@@ -75,7 +75,6 @@ public class ComponentService(
         }
 
         component.UpdateEntity(dto);
-        componentsRepository.Update(component);
         await unitOfWork.SaveChangesAsync(token);
 
         logger.LogInformation("Component with ID {ComponentId} has been updated.", id);
