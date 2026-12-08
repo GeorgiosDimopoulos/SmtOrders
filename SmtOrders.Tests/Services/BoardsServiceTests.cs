@@ -3,7 +3,6 @@ using Moq;
 using SmtOrders.Application.DTOs;
 using SmtOrders.Application.Interfaces;
 using SmtOrders.Application.Interfaces.IRepositories;
-using SmtOrders.Application.Interfaces.IServices;
 using SmtOrders.Application.Services;
 using SmtOrders.Domain.Entities;
 
@@ -77,7 +76,7 @@ public class BoardsServiceTests
             Components =
             [
                 new Component { Id = 1, Description = "Component 1", Quantity = 10 },
-        new Component { Id = 2, Description = "Component 2", Quantity = 5 }
+                new Component { Id = 2, Description = "Component 2", Quantity = 5 }
             ]
         };
         _boardRepository.Setup(repo => repo.GetBoardWithComponentsAsync(20, It.IsAny<CancellationToken>()))
@@ -92,6 +91,7 @@ public class BoardsServiceTests
         Assert.Equal(board.Description, result.Description);
         Assert.Equal(board.Length, result.Length);
         Assert.Equal(board.Width, result.Width);
+        Assert.Equal(board.OrderId, result.OrderId);
         Assert.Equal(2, result.Components.Count);
         Assert.Equal("Component 1", result.Components[0].Description);
     }
@@ -118,23 +118,15 @@ public class BoardsServiceTests
     public async Task CreateAsync_OrderExists_AddsBoardAndSavesOnce()
     {
         // Arrange
-        var boardDto = new CreateBoardDto
-        {
-            Description = "New Board",
-            Length = 100,
-            Width = 200,
-            OrderId = 1
-        };
+        _orderRepository.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
+                        .ReturnsAsync(new Order { Id = 1, Description = "Order 1" });
+        var boardDto = new CreateBoardDto { Description = "New Board", Length = 100, Width = 200, OrderId = 1 };
 
         // Act
-        var result = await _boardService.CreateAsync(boardDto);
+        await _boardService.CreateAsync(boardDto);
 
         // Assert
-        Assert.NotNull(result);
-        Assert.Equal("New Board", result.Description);
-        Assert.Equal(boardDto.Length, result.Length);
-        Assert.Equal(boardDto.Width, result.Width);
-        _boardRepository.Verify(r => r.AddAsync(It.Is<Board>(b => b.Description == "New Board"), It.IsAny<CancellationToken>()), Times.Once);
+        _boardRepository.Verify(r => r.AddAsync(It.Is<Board>(b => b.Description == "New Board" && b.OrderId == 1), It.IsAny<CancellationToken>()), Times.Once);
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -142,20 +134,37 @@ public class BoardsServiceTests
     public async Task CreateAsync_OrderExists_ReturnsMappedDto()
     {
         // Arrange
+        _orderRepository.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
+                        .ReturnsAsync(new Order { Id = 1, Description = "Order 1" });
+        var boardDto = new CreateBoardDto { Description = "New Board", Length = 100, Width = 200, OrderId = 1 };
 
         // Act
+        var result = await _boardService.CreateAsync(boardDto);
 
         // Assert
+        Assert.NotNull(result);
+        Assert.Equal(boardDto.Description, result.Description);
+        Assert.Equal(boardDto.Length, result.Length);
+        Assert.Equal(boardDto.Width, result.Width);
+        Assert.Equal(boardDto.OrderId, result.OrderId);
+        Assert.Empty(result.Components);
     }
 
     [Fact]
     public async Task CreateAsync_OrderMissing_ReturnsNullAndDoesNotSave()
     {
         // Arrange
+        _orderRepository.Setup(r => r.GetByIdAsync(99, It.IsAny<CancellationToken>()))
+                        .ReturnsAsync((Order?)null);
+        var boardDto = new CreateBoardDto { Description = "New Board", Length = 100, Width = 200, OrderId = 99 };
 
         // Act
+        var result = await _boardService.CreateAsync(boardDto);
 
         // Assert
+        Assert.Null(result);
+        _boardRepository.Verify(r => r.AddAsync(It.IsAny<Board>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     #endregion
@@ -164,6 +173,26 @@ public class BoardsServiceTests
 
     [Fact]
     public async Task UpdateAsync_BoardExists_UpdatesFieldsAndSaves()
+    {
+        // Arrange
+        var board = new Board { Id = 3, Description = "Old", Length = 100, Width = 200, OrderId = 1 };
+        _boardRepository.Setup(r => r.GetByIdAsync(3, It.IsAny<CancellationToken>())).ReturnsAsync(board);
+        var boardDto = new UpdateBoardDto { Description = "New", Length = 150, Width = 250 };
+
+        // Act
+        var result = await _boardService.UpdateAsync(3, boardDto);
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal("New", board.Description);
+        Assert.Equal(150, board.Length);
+        Assert.Equal(250, board.Width);
+        Assert.Equal(1, board.OrderId);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_BoardMissing_ReturnsFalseAndDoesNotSave()
     {
         // Arrange
         _boardRepository.Setup(r => r.GetByIdAsync(4, It.IsAny<CancellationToken>())).ReturnsAsync((Board?)null);
@@ -175,16 +204,6 @@ public class BoardsServiceTests
         // Assert
         Assert.False(result);
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task UpdateAsync_BoardMissing_ReturnsFalseAndDoesNotSave()
-    {
-        // Arrange
-
-        // Act
-
-        // Assert
     }
 
     #endregion
@@ -211,9 +230,10 @@ public class BoardsServiceTests
     public async Task DeleteAsync_BoardMissing_ReturnsFalseAndDoesNotSave()
     {
         // Arrange
-        _boardRepository.Setup(r => r.GetByIdAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync((Board?)null);
+        _boardRepository.Setup(r => r.GetByIdAsync(6, It.IsAny<CancellationToken>())).ReturnsAsync((Board?)null);
 
-        var result = await _boardService.DeleteAsync(5);
+        // Act
+        var result = await _boardService.DeleteAsync(6);
 
         // Assert
         Assert.False(result);
