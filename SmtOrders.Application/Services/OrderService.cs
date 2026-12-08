@@ -11,7 +11,7 @@ public class OrderService(IOrderRepository ordersRepository, IUnitOfWork unitOfW
 {
     public async Task<IReadOnlyList<OrderDto>> GetAllAsync(CancellationToken token = default)
     {
-        var orders = await ordersRepository.GetAllAsync(token);        
+        var orders = await ordersRepository.GetAllAsync(token);
         return orders.Select(o => o.ToDto()).ToList();
     }
 
@@ -63,7 +63,7 @@ public class OrderService(IOrderRepository ordersRepository, IUnitOfWork unitOfW
         }
 
         orderEntity.UpdateEntity(dto);
-        await unitOfWork.SaveChangesAsync(token);                
+        await unitOfWork.SaveChangesAsync(token);
 
         logger.LogInformation("Order with ID {OrderId} has been updated.", id);
         return true;
