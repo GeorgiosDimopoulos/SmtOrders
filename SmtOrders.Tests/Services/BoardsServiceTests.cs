@@ -32,8 +32,8 @@ public class BoardsServiceTests
         _boardRepository.Setup(repo => repo.GetAllAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(
             [
-                new() { Id = 1, Description = "Board 1", Length = 100, Width = 200, CreatedAt = DateTime.UtcNow },
-                new() { Id = 2, Description = "Board 2", Length = 150, Width = 250, CreatedAt = DateTime.UtcNow }
+                new() { Id = 1, Description = "Board 1", Length = 100, Width = 200},
+                new() { Id = 2, Description = "Board 2", Length = 150, Width = 250}
             ]);
 
         // Act
