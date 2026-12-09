@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-SMT (surface-mount) orders system on .NET 10: an ASP.NET Core Web API, a Blazor WebAssembly front end, and EF Core with SQLite. The solution file is `SmtOrders.slnx`. Work is in progress: the Application layer (DTOs, mappings, interfaces, services) is in place, repository implementations and the API CRUD controllers are being built, `SmtOrders.Tests` is still empty, and `SmtOrders.Web` is the unmodified Blazor template (Counter/Weather pages).
+SMT (surface-mount) orders system on .NET 10: an ASP.NET Core Web API, a Blazor WebAssembly front end, and EF Core with SQLite. The solution file is `SmtOrders.slnx`. The backend is in place (Application layer, repositories, CRUD controllers for Orders/Boards/Components, xUnit service tests), and `SmtOrders.Web` is a MudBlazor UI that drills down Orders → Order's boards → Board's components. Deployment is not set up yet.
 
 ## Commands
 
@@ -25,12 +25,13 @@ dotnet ef database update --project SmtOrders.Infrastructure --startup-project S
 
 ## Architecture
 
-Clean-architecture layering. Project references run: `Api → Application, Infrastructure`; `Application → Domain`; `Infrastructure → Application`. `Domain` has no dependencies. `Web` is standalone and does not reference the other projects yet.
+Clean-architecture layering. Project references run: `Api → Application, Infrastructure`; `Application → Domain`; `Infrastructure → Application`. `Domain` has no dependencies. `Web` references only `Application` (to share the DTOs and their validation attributes) and talks to the API over HTTP; it never references `Api` or `Infrastructure`.
 
 - **Domain** (`Entities/`): `Order` 1─* `Board` 1─* `Component`, all deriving from `BaseEntity` (`Id`, `CreatedAt`, nullable `UpdatedAt`).
 - **Application**: `DTOs/` (records with data-annotation validation), `Mappings/` (`ToDto()` / `ToEntity()` / `UpdateEntity()` extensions), `Interfaces/Repositories/` (generic `IRepository<T>`, `IOrderRepository`, `IBoardRepository`) and `Interfaces/Services/`, `IUnitOfWork`, and `Services/` (`OrderService`, `BoardService`, `ComponentService`, which log through `ILogger<T>` and return `null`/`false` for missing entities). `AddApplicationServices()` in `ServiceCollectionExtensions.cs` registers the services.
 - **Infrastructure**: `AppDbContext` (`DataAccess/`) and `Migrations/`. The context configures the relationships with cascade delete and requires `Description` (max 500) on all three entities. It also overrides both `SaveChanges` and `SaveChangesAsync` to stamp `UpdatedAt` on modified `BaseEntity` entries, so keep any new save path going through those. Repository implementations go in `Repositories/` and are registered through `AddInfrastructureServices()`.
-- **Api**: controllers go in `Controllers/`. `Program.cs` registers `AppDbContext` with SQLite using the `DefaultConnection` connection string (`Data Source=smtorders.db`, resolved relative to the working directory). OpenAPI is mapped only in Development. Serilog is configured only here (`AddSerilog` + `UseSerilogRequestLogging` in `Program.cs`, sinks and levels in the `Serilog` section of appsettings, files under `logs/`); the other layers log through `ILogger<T>` only. Use `SmtOrders.Api.http` for manual requests. `*.db` files are gitignored.
+- **Api**: controllers go in `Controllers/`. `Program.cs` registers `AppDbContext` with SQLite using the `DefaultConnection` connection string (`Data Source=smtorders.db`, resolved relative to the working directory). OpenAPI is mapped only in Development. Serilog is configured only here (`AddSerilog` + `UseSerilogRequestLogging` in `Program.cs`, sinks and levels in the `Serilog` section of appsettings, files under `logs/`); the other layers log through `ILogger<T>` only. CORS is configured in `Program.cs` (policy `WebClient`) from `Cors:AllowedOrigins` in appsettings; add the Web app's origin there when its address changes. Use `SmtOrders.Api.http` for manual requests. `*.db` files are gitignored.
+- **Web** (Blazor WASM, MudBlazor): `Pages/` has `Orders` (`/`), `OrderDetails` (`/orders/{id}`) and `BoardDetails` (`/boards/{id}`); `Components/` holds the add/edit dialogs (`OrderDialog`, `BoardDialog`, `ComponentDialog`) and `ApiComponentBase` (busy flag, error message, `RunAsync`); `Services/` holds one typed `HttpClient` wrapper per resource (`OrdersApiClient`, `BoardsApiClient`, `ComponentsApiClient`, no interfaces), registered by `AddApiClients()`. The API address comes from `ApiBaseUrl` in `wwwroot/appsettings.json`.
 
 ## Conventions
 - Light Clean Architecture: no CQRS, MediatR or AutoMapper.
