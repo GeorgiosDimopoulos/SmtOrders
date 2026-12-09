@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore SmtOrders.slnx
+      - run: dotnet build SmtOrders.slnx --no-restore -c Release
+      - run: dotnet test SmtOrders.slnx --no-build -c Release
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build API and Web images
+        # Skipped until docker-compose.yml is on the branch
+        if: ${{ hashFiles('docker-compose.yml') != '' }}
+        run: docker compose build
