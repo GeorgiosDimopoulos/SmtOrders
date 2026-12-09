@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@inject AuthApiClient AuthApi
 
 <MudThemeProvider />
 <MudPopoverProvider />
@@ -9,6 +10,10 @@
     <MudAppBar Elevation="1">
         <MudLink Href="" Color="Color.Inherit" Typo="Typo.h6" Underline="Underline.None">SMT Orders</MudLink>
         <MudSpacer />
+        <AuthorizeView>
+            <MudText Typo="Typo.body2" Class="mr-2">@context.User.Identity?.Name</MudText>
+            <MudButton Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Logout" OnClick="AuthApi.LogoutAsync">Log out</MudButton>
+        </AuthorizeView>
     </MudAppBar>
     <MudMainContent Class="pt-16">
         <MudContainer MaxWidth="MaxWidth.Large" Class="py-4">

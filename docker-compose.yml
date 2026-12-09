@@ -8,6 +8,9 @@ services:
     environment:
       # The Web app's origin as the browser sees it
       Cors__AllowedOrigins__0: "http://localhost:8081"
+      # Login created on first start (change for a real deployment)
+      DemoUser__Email: "demo@smtorders.local"
+      DemoUser__Password: "Demo123!"
     volumes:
       - smtorders-data:/data
       - smtorders-logs:/app/logs
