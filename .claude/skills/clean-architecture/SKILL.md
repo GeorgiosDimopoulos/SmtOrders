@@ -23,7 +23,7 @@ Api ──► Application ──► Domain
 | **Application** | Repository/service interfaces, services, DTOs, mapping extensions, `AddApplicationServices()` | Domain |
 | **Infrastructure** | `AppDbContext`, migrations, repository implementations, `AddInfrastructureServices()` | Application (Domain comes transitively) |
 | **Api** | Controllers, `Program.cs` (composition root) | Application, Infrastructure (only to call `AddInfrastructureServices()`) |
-| **Web** (Blazor WASM) | Pages and components | **No project references to the server layers.** Talks to the Api over HTTP. |
+| **Web** (Blazor WASM) | Pages, components, typed API clients | Application, **for the DTOs only** (shared request/response shapes and validation attributes). Never use Application services or interfaces; talk to the Api over HTTP. |
 
 Never add a reference that points outward (e.g. Application → Infrastructure, Domain → anything).
 
