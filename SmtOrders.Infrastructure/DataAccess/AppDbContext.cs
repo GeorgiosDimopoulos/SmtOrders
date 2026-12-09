@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SmtOrders.Application.Interfaces;
 using SmtOrders.Domain.Entities;
 
@@ -11,6 +11,7 @@ public class AppDbContext : DbContext, IUnitOfWork
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<Board> Boards => Set<Board>();
     public DbSet<Component> Components => Set<Component>();
+    public DbSet<User> Users => Set<User>();
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -58,6 +59,13 @@ public class AppDbContext : DbContext, IUnitOfWork
              .WithOne(c => c.Board)
              .HasForeignKey(c => c.BoardId)
              .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<User>(e =>
+        {
+            e.Property(u => u.Username).IsRequired().HasMaxLength(100);
+            e.HasIndex(u => u.Username).IsUnique();
+            e.Property(u => u.PasswordHash).IsRequired();
         });
 
         modelBuilder.Entity<Component>(e =>
