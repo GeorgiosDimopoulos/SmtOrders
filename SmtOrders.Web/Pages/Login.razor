@@ -1,0 +1,55 @@
+@page "/login"
+@layout LoginLayout
+@using SmtOrders.Application.DTOs
+@inject AuthApiClient AuthApi
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="3">
+    <MudText Typo="Typo.h5" Class="mb-4">SMT Orders</MudText>
+
+    @if (errorMessage is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@errorMessage</MudAlert>
+    }
+
+    <EditForm Model="model" OnValidSubmit="SignInAsync">
+        <DataAnnotationsValidator />
+        <MudTextField @bind-Value="model.Username" For="() => model.Username" Label="Username"
+                      Variant="Variant.Outlined" AutoFocus="true" Class="mb-3" />
+        <MudTextField @bind-Value="model.Password" For="() => model.Password" Label="Password"
+                      InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-4" />
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                   FullWidth="true" Disabled="busy">Sign in</MudButton>
+    </EditForm>
+</MudPaper>
+
+@code {
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private readonly LoginDto model = new();
+    private string? errorMessage;
+    private bool busy;
+
+    private async Task SignInAsync()
+    {
+        busy = true;
+        errorMessage = null;
+        try
+        {
+            if (await AuthApi.LoginAsync(model))
+                Navigation.NavigateTo(string.IsNullOrEmpty(ReturnUrl) || ReturnUrl.StartsWith("login") ? "" : ReturnUrl, replace: true);
+            else
+                errorMessage = "Invalid username or password.";
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Could not reach the API. Is SmtOrders.Api running?";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
