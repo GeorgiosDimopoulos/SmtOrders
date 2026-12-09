@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SmtOrders.Application.DTOs;
 using SmtOrders.Application.Interfaces.IServices;
 
@@ -6,6 +7,7 @@ namespace SmtOrders.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class BoardsController(IBoardService boardService) : ControllerBase
 {
     [HttpGet]
