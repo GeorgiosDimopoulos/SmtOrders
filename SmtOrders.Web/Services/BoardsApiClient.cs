@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using SmtOrders.Application.DTOs;
 
@@ -7,14 +8,11 @@ public class BoardsApiClient(HttpClient http)
 {
     private const string Route = "api/Boards";
 
-    public async Task<IReadOnlyList<BoardDto>> GetAllAsync(CancellationToken ct = default) =>
-        await http.GetFromJsonAsync<List<BoardDto>>(Route, ct) ?? [];
-
     /// <summary>Returns the board with its components, or null if it does not exist.</summary>
     public async Task<BoardDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
-        var response = await http.GetAsync($"{Route}/{id}", ct);
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        using var response = await http.GetAsync($"{Route}/{id}", ct);
+        if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<BoardDto>(ct);

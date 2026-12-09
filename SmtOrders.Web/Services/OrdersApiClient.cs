@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using SmtOrders.Application.DTOs;
 
@@ -13,8 +14,8 @@ public class OrdersApiClient(HttpClient http)
     /// <summary>Returns the order with its boards, or null if it does not exist.</summary>
     public async Task<OrderDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
-        var response = await http.GetAsync($"{Route}/{id}", ct);
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        using var response = await http.GetAsync($"{Route}/{id}", ct);
+        if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<OrderDto>(ct);

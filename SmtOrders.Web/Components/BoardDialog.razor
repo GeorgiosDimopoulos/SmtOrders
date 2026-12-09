@@ -4,8 +4,8 @@
         <EditForm id="board-form" Model="Model" OnValidSubmit="Submit">
             <DataAnnotationsValidator />
             <MudTextField Label="Description" @bind-Value="Model.Description" For="() => Model.Description" Immediate="true" />
-            <MudNumericField Label="Length" @bind-Value="Model.Length" For="() => Model.Length" Min="0" />
-            <MudNumericField Label="Width" @bind-Value="Model.Width" For="() => Model.Width" Min="0" />
+            <MudNumericField Label="Length" @bind-Value="Model.Length" For="() => Model.Length" Min="1" Immediate="true" />
+            <MudNumericField Label="Width" @bind-Value="Model.Width" For="() => Model.Width" Min="1" Immediate="true" />
         </EditForm>
     </DialogContent>
     <DialogActions>

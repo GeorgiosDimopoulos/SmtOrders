@@ -4,7 +4,7 @@
         <EditForm id="component-form" Model="Model" OnValidSubmit="Submit">
             <DataAnnotationsValidator />
             <MudTextField Label="Description" @bind-Value="Model.Description" For="() => Model.Description" Immediate="true" />
-            <MudNumericField Label="Quantity" @bind-Value="Model.Quantity" For="() => Model.Quantity" Min="0" />
+            <MudNumericField Label="Quantity" @bind-Value="Model.Quantity" For="() => Model.Quantity" Min="1" Immediate="true" />
         </EditForm>
     </DialogContent>
     <DialogActions>
