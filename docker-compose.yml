@@ -1,0 +1,29 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: SmtOrders.Api/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # The Web app's origin as the browser sees it
+      Cors__AllowedOrigins__0: "http://localhost:8081"
+    volumes:
+      - smtorders-data:/data
+      - smtorders-logs:/app/logs
+
+  web:
+    build:
+      context: .
+      dockerfile: SmtOrders.Web/Dockerfile
+    ports:
+      - "8081:80"
+    environment:
+      # The API address as the browser sees it (not the compose service name)
+      API_BASE_URL: "http://localhost:8080"
+    depends_on:
+      - api
+
+volumes:
+  smtorders-data:
+  smtorders-logs:

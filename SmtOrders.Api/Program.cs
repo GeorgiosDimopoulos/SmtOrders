@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using SmtOrders.Application;
 using SmtOrders.Infrastructure;
+using SmtOrders.Infrastructure.DataAccess;
 
 // Bootstrap logger: used only until the host is built, so startup errors are still logged
 Log.Logger = new LoggerConfiguration().WriteTo.Console()
@@ -32,6 +34,12 @@ try
         .AllowAnyMethod()));
 
     var app = builder.Build();
+
+    // Creates the database (or applies pending migrations) so a fresh server works without running 'dotnet ef' by hand
+    using (var scope = app.Services.CreateScope())
+    {
+        scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+    }
 
     app.UseSerilogRequestLogging();
 
