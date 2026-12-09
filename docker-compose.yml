@@ -1,0 +1,25 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: SmtOrders.Api/Dockerfile
+    ports:
+      - "5119:8080"
+    volumes:
+      - smtorders-data:/app/data
+      - smtorders-logs:/app/logs
+
+  web:
+    build:
+      context: .
+      dockerfile: SmtOrders.Web/Dockerfile
+      args:
+        API_BASE_URL: http://localhost:5119
+    ports:
+      - "5044:80"
+    depends_on:
+      - api
+
+volumes:
+  smtorders-data:
+  smtorders-logs:
