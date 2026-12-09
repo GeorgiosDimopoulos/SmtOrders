@@ -1,0 +1,193 @@
+@page "/orders/{Id:int}"
+@inherits ApiComponentBase
+@inject IOrdersApiClient OrdersApi
+@inject IBoardsApiClient BoardsApi
+@inject NavigationManager Navigation
+
+<PageTitle>Order #@Id</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="orders">Orders</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Order #@Id</li>
+    </ol>
+</nav>
+
+<ErrorAlert Message="@ErrorMessage" OnDismiss="() => ErrorMessage = null" />
+
+@if (order is null)
+{
+    <p><em>@(IsBusy ? "Loading..." : notFound ? $"Order #{Id} was not found." : "No data.")</em></p>
+}
+else
+{
+    @if (orderForm is not null)
+    {
+        <OrderForm Model="orderForm" Title="@($"Edit order #{Id}")" IsBusy="IsBusy" OnSave="SaveOrderAsync" OnCancel="() => orderForm = null" />
+    }
+    else
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h1 class="h3 card-title">@order.Description</h1>
+                        <p class="card-text mb-1">Order date: <strong>@order.OrderDate.ToString("yyyy-MM-dd")</strong></p>
+                        <p class="card-text text-muted small">Last change: @Display.LastChange(order.CreatedAt, order.UpdatedAt)</p>
+                    </div>
+                    <div class="text-nowrap">
+                        <button class="btn btn-sm btn-outline-secondary me-1" disabled="@IsBusy" @onclick="StartEditOrder">Edit</button>
+                        <ConfirmDeleteButton Prompt="Delete order and its boards?" Disabled="IsBusy" OnConfirm="DeleteOrderAsync" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h4 mb-0">Boards</h2>
+        @if (boardForm is null)
+        {
+            <button class="btn btn-primary btn-sm" @onclick="StartCreateBoard">Add board</button>
+        }
+    </div>
+
+    @if (boardForm is not null)
+    {
+        <BoardForm Model="boardForm" Title="@(editingBoardId is null ? "New board" : $"Edit board #{editingBoardId}")"
+                   IsBusy="IsBusy" OnSave="SaveBoardAsync" OnCancel="CloseBoardForm" />
+    }
+
+    @if (order.Boards.Count == 0)
+    {
+        <p>This order has no boards yet.</p>
+    }
+    else
+    {
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Description</th>
+                    <th>Length</th>
+                    <th>Width</th>
+                    <th>Components</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var board in order.Boards)
+                {
+                    <tr>
+                        <td>@board.Id</td>
+                        <td><a href="boards/@board.Id">@board.Description</a></td>
+                        <td>@board.Length</td>
+                        <td>@board.Width</td>
+                        <td>@board.Components.Count</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary me-1" href="boards/@board.Id">Open</a>
+                            <button class="btn btn-sm btn-outline-secondary me-1" disabled="@IsBusy" @onclick="() => StartEditBoard(board)">Edit</button>
+                            <ConfirmDeleteButton Prompt="Delete board and its components?" Disabled="IsBusy" OnConfirm="() => DeleteBoardAsync(board.Id)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private OrderDto? order;
+    private bool notFound;
+    private UpdateOrderDto? orderForm;
+    private UpdateBoardDto? boardForm;
+    private int? editingBoardId;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () =>
+    {
+        order = await OrdersApi.GetByIdAsync(Id);
+        notFound = order is null;
+    });
+
+    private void StartEditOrder() =>
+        orderForm = new UpdateOrderDto { Description = order!.Description, OrderDate = order.OrderDate };
+
+    private async Task SaveOrderAsync()
+    {
+        if (orderForm is not null && await RunAsync(() => OrdersApi.UpdateAsync(Id, orderForm)))
+        {
+            orderForm = null;
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteOrderAsync()
+    {
+        if (await RunAsync(() => OrdersApi.DeleteAsync(Id)))
+        {
+            Navigation.NavigateTo("orders");
+        }
+    }
+
+    private void StartCreateBoard()
+    {
+        editingBoardId = null;
+        boardForm = new UpdateBoardDto();
+    }
+
+    private void StartEditBoard(BoardDto board)
+    {
+        editingBoardId = board.Id;
+        boardForm = new UpdateBoardDto { Description = board.Description, Length = board.Length, Width = board.Width };
+    }
+
+    private void CloseBoardForm()
+    {
+        boardForm = null;
+        editingBoardId = null;
+    }
+
+    private async Task SaveBoardAsync()
+    {
+        if (boardForm is null)
+        {
+            return;
+        }
+
+        var saved = await RunAsync(async () =>
+        {
+            if (editingBoardId is int boardId)
+            {
+                await BoardsApi.UpdateAsync(boardId, boardForm);
+            }
+            else
+            {
+                await BoardsApi.CreateAsync(new CreateBoardDto
+                {
+                    Description = boardForm.Description,
+                    Length = boardForm.Length,
+                    Width = boardForm.Width,
+                    OrderId = Id
+                });
+            }
+        });
+
+        if (saved)
+        {
+            CloseBoardForm();
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteBoardAsync(int boardId)
+    {
+        if (await RunAsync(() => BoardsApi.DeleteAsync(boardId)))
+        {
+            await LoadAsync();
+        }
+    }
+}

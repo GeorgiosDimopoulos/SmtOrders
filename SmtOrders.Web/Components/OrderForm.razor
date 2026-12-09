@@ -1,0 +1,28 @@
+@using SmtOrders.Application.DTOs
+
+<EditForm Model="Model" OnValidSubmit="OnSave" class="card card-body mb-3">
+    <DataAnnotationsValidator />
+    <h5 class="card-title">@Title</h5>
+
+    <div class="mb-3">
+        <label class="form-label" for="order-description">Description</label>
+        <InputTextOnInput id="order-description" class="form-control" @bind-Value="Model.Description" />
+        <ValidationMessage For="() => Model.Description" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="order-date">Order date</label>
+        <InputDate id="order-date" class="form-control" @bind-Value="Model.OrderDate" />
+        <ValidationMessage For="() => Model.OrderDate" />
+    </div>
+
+    <FormButtons IsBusy="IsBusy" OnCancel="OnCancel" />
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public UpdateOrderDto Model { get; set; } = default!;
+    [Parameter] public string Title { get; set; } = "Order";
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

@@ -1,0 +1,29 @@
+@using SmtOrders.Application.DTOs
+
+<EditForm Model="Model" OnValidSubmit="OnSave" class="card card-body mb-3">
+    <DataAnnotationsValidator />
+    <h5 class="card-title">@Title</h5>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" for="component-description">Description</label>
+            <InputTextOnInput id="component-description" class="form-control" @bind-Value="Model.Description" />
+            <ValidationMessage For="() => Model.Description" />
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" for="component-quantity">Quantity</label>
+            <InputIntOnInput id="component-quantity" class="form-control" @bind-Value="Model.Quantity" />
+            <ValidationMessage For="() => Model.Quantity" />
+        </div>
+    </div>
+
+    <FormButtons IsBusy="IsBusy" OnCancel="OnCancel" />
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public UpdateComponentDto Model { get; set; } = default!;
+    [Parameter] public string Title { get; set; } = "Component";
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

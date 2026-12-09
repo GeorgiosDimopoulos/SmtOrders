@@ -1,0 +1,192 @@
+@page "/boards/{Id:int}"
+@inherits ApiComponentBase
+@inject IBoardsApiClient BoardsApi
+@inject IComponentsApiClient ComponentsApi
+@inject NavigationManager Navigation
+
+<PageTitle>Board #@Id</PageTitle>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="orders">Orders</a></li>
+        @if (board is not null)
+        {
+            <li class="breadcrumb-item"><a href="orders/@board.OrderId">Order #@board.OrderId</a></li>
+        }
+        <li class="breadcrumb-item active" aria-current="page">Board #@Id</li>
+    </ol>
+</nav>
+
+<ErrorAlert Message="@ErrorMessage" OnDismiss="() => ErrorMessage = null" />
+
+@if (board is null)
+{
+    <p><em>@(IsBusy ? "Loading..." : notFound ? $"Board #{Id} was not found." : "No data.")</em></p>
+}
+else
+{
+    @if (boardForm is not null)
+    {
+        <BoardForm Model="boardForm" Title="@($"Edit board #{Id}")" IsBusy="IsBusy" OnSave="SaveBoardAsync" OnCancel="() => boardForm = null" />
+    }
+    else
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h1 class="h3 card-title">@board.Description</h1>
+                        <p class="card-text mb-1">Length: <strong>@board.Length</strong> &middot; Width: <strong>@board.Width</strong></p>
+                        <p class="card-text text-muted small">Last change: @Display.LastChange(board.CreatedAt, board.UpdatedAt)</p>
+                    </div>
+                    <div class="text-nowrap">
+                        <button class="btn btn-sm btn-outline-secondary me-1" disabled="@IsBusy" @onclick="StartEditBoard">Edit</button>
+                        <ConfirmDeleteButton Prompt="Delete board and its components?" Disabled="IsBusy" OnConfirm="DeleteBoardAsync" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h4 mb-0">Components</h2>
+        @if (componentForm is null)
+        {
+            <button class="btn btn-primary btn-sm" @onclick="StartCreateComponent">Add component</button>
+        }
+    </div>
+
+    @if (componentForm is not null)
+    {
+        <ComponentForm Model="componentForm" Title="@(editingComponentId is null ? "New component" : $"Edit component #{editingComponentId}")"
+                       IsBusy="IsBusy" OnSave="SaveComponentAsync" OnCancel="CloseComponentForm" />
+    }
+
+    @if (board.Components.Count == 0)
+    {
+        <p>This board has no components yet.</p>
+    }
+    else
+    {
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Description</th>
+                    <th>Quantity</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var component in board.Components)
+                {
+                    <tr>
+                        <td>@component.Id</td>
+                        <td>@component.Description</td>
+                        <td>@component.Quantity</td>
+                        <td class="text-end text-nowrap">
+                            <button class="btn btn-sm btn-outline-secondary me-1" disabled="@IsBusy" @onclick="() => StartEditComponent(component)">Edit</button>
+                            <ConfirmDeleteButton Disabled="IsBusy" OnConfirm="() => DeleteComponentAsync(component.Id)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private BoardDto? board;
+    private bool notFound;
+    private UpdateBoardDto? boardForm;
+    private UpdateComponentDto? componentForm;
+    private int? editingComponentId;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () =>
+    {
+        board = await BoardsApi.GetByIdAsync(Id);
+        notFound = board is null;
+    });
+
+    private void StartEditBoard() =>
+        boardForm = new UpdateBoardDto { Description = board!.Description, Length = board.Length, Width = board.Width };
+
+    private async Task SaveBoardAsync()
+    {
+        if (boardForm is not null && await RunAsync(() => BoardsApi.UpdateAsync(Id, boardForm)))
+        {
+            boardForm = null;
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteBoardAsync()
+    {
+        var orderId = board!.OrderId;
+        if (await RunAsync(() => BoardsApi.DeleteAsync(Id)))
+        {
+            Navigation.NavigateTo($"orders/{orderId}");
+        }
+    }
+
+    private void StartCreateComponent()
+    {
+        editingComponentId = null;
+        componentForm = new UpdateComponentDto();
+    }
+
+    private void StartEditComponent(ComponentDto component)
+    {
+        editingComponentId = component.Id;
+        componentForm = new UpdateComponentDto { Description = component.Description, Quantity = component.Quantity };
+    }
+
+    private void CloseComponentForm()
+    {
+        componentForm = null;
+        editingComponentId = null;
+    }
+
+    private async Task SaveComponentAsync()
+    {
+        if (componentForm is null)
+        {
+            return;
+        }
+
+        var saved = await RunAsync(async () =>
+        {
+            if (editingComponentId is int componentId)
+            {
+                await ComponentsApi.UpdateAsync(componentId, componentForm);
+            }
+            else
+            {
+                await ComponentsApi.CreateAsync(new CreateComponentDto
+                {
+                    Description = componentForm.Description,
+                    Quantity = componentForm.Quantity,
+                    BoardId = Id
+                });
+            }
+        });
+
+        if (saved)
+        {
+            CloseComponentForm();
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteComponentAsync(int componentId)
+    {
+        if (await RunAsync(() => ComponentsApi.DeleteAsync(componentId)))
+        {
+            await LoadAsync();
+        }
+    }
+}

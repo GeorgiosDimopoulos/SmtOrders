@@ -1,0 +1,11 @@
+<div>
+    <button type="submit" class="btn btn-primary me-2" disabled="@IsBusy">
+        @(IsBusy ? "Saving..." : "Save")
+    </button>
+    <button type="button" class="btn btn-outline-secondary" disabled="@IsBusy" @onclick="OnCancel">Cancel</button>
+</div>
+
+@code {
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

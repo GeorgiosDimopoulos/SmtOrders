@@ -2,6 +2,8 @@ using Serilog;
 using SmtOrders.Application;
 using SmtOrders.Infrastructure;
 
+const string WebClientCorsPolicy = "WebClient";
+
 // Bootstrap logger: used only until the host is built, so startup errors are still logged
 Log.Logger = new LoggerConfiguration().WriteTo.Console()
                                       .CreateBootstrapLogger();
@@ -24,6 +26,13 @@ try
     builder.Services.AddInfrastructureServices(builder.Configuration);
     builder.Services.AddApplicationServices();
 
+    // The Blazor WebAssembly front end runs on its own origin, so the browser needs CORS to call the API
+    var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+    builder.Services.AddCors(options => options.AddPolicy(WebClientCorsPolicy, policy => policy
+           .WithOrigins(allowedOrigins)
+           .AllowAnyHeader()
+           .AllowAnyMethod()));
+
     var app = builder.Build();
 
     app.UseSerilogRequestLogging();
@@ -35,6 +44,7 @@ try
     }
 
     app.UseHttpsRedirection();
+    app.UseCors(WebClientCorsPolicy);
     app.UseAuthorization();
     app.MapControllers();
 

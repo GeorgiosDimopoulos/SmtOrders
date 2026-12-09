@@ -1,0 +1,122 @@
+@page "/orders"
+@inherits ApiComponentBase
+@inject IOrdersApiClient OrdersApi
+
+<PageTitle>Orders</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Orders</h1>
+    @if (form is null)
+    {
+        <button class="btn btn-primary" @onclick="StartCreate">New order</button>
+    }
+</div>
+
+<ErrorAlert Message="@ErrorMessage" OnDismiss="() => ErrorMessage = null" />
+
+@if (form is not null)
+{
+    <OrderForm Model="form" Title="@(editingId is null ? "New order" : $"Edit order #{editingId}")"
+               IsBusy="IsBusy" OnSave="SaveAsync" OnCancel="CloseForm" />
+}
+
+@if (orders is null)
+{
+    <p><em>@(IsBusy ? "Loading..." : "No data.")</em></p>
+}
+else if (orders.Count == 0)
+{
+    <p>No orders yet. Create the first one with <strong>New order</strong>.</p>
+}
+else
+{
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Description</th>
+                <th>Order date</th>
+                <th>Last change</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in orders)
+            {
+                <tr>
+                    <td>@order.Id</td>
+                    <td><a href="orders/@order.Id">@order.Description</a></td>
+                    <td>@order.OrderDate.ToString("yyyy-MM-dd")</td>
+                    <td>@Display.LastChange(order.CreatedAt, order.UpdatedAt)</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary me-1" href="orders/@order.Id">Open</a>
+                        <button class="btn btn-sm btn-outline-secondary me-1" disabled="@IsBusy" @onclick="() => StartEdit(order)">Edit</button>
+                        <ConfirmDeleteButton Prompt="Delete order and its boards?" Disabled="IsBusy" OnConfirm="() => DeleteAsync(order.Id)" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<OrderDto>? orders;
+    private UpdateOrderDto? form;
+    private int? editingId;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () => orders = await OrdersApi.GetAllAsync());
+
+    private void StartCreate()
+    {
+        editingId = null;
+        form = new UpdateOrderDto { OrderDate = DateTime.Today };
+    }
+
+    private void StartEdit(OrderDto order)
+    {
+        editingId = order.Id;
+        form = new UpdateOrderDto { Description = order.Description, OrderDate = order.OrderDate };
+    }
+
+    private void CloseForm()
+    {
+        form = null;
+        editingId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (form is null)
+        {
+            return;
+        }
+
+        var saved = await RunAsync(async () =>
+        {
+            if (editingId is int id)
+            {
+                await OrdersApi.UpdateAsync(id, form);
+            }
+            else
+            {
+                await OrdersApi.CreateAsync(new CreateOrderDto { Description = form.Description, OrderDate = form.OrderDate });
+            }
+        });
+
+        if (saved)
+        {
+            CloseForm();
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        if (await RunAsync(() => OrdersApi.DeleteAsync(id)))
+        {
+            await LoadAsync();
+        }
+    }
+}

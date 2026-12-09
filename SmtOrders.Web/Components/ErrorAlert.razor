@@ -1,0 +1,12 @@
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="alert alert-danger d-flex justify-content-between align-items-start" role="alert">
+        <span>@Message</span>
+        <button type="button" class="btn-close" aria-label="Close" @onclick="OnDismiss"></button>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+}

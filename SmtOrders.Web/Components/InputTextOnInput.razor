@@ -1,0 +1,4 @@
+@inherits InputText
+@* Updates the model on every keystroke, so validation messages clear while typing instead of on blur.
+   Without this, the message disappearing on blur shifts the Save button away from the user's click. *@
+<input @attributes="AdditionalAttributes" class="@CssClass" @bind="CurrentValueAsString" @bind:event="oninput" />

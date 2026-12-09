@@ -1,0 +1,25 @@
+@* Two-step delete so a single misclick cannot remove data (no browser confirm dialog needed). *@
+@if (confirming)
+{
+    <span class="text-danger me-1">@Prompt</span>
+    <button type="button" class="btn btn-sm btn-danger me-1" disabled="@Disabled" @onclick="ConfirmAsync">Yes</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => confirming = false">No</button>
+}
+else
+{
+    <button type="button" class="btn btn-sm btn-outline-danger" disabled="@Disabled" @onclick="() => confirming = true">Delete</button>
+}
+
+@code {
+    private bool confirming;
+
+    [Parameter] public string Prompt { get; set; } = "Delete?";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    private async Task ConfirmAsync()
+    {
+        confirming = false;
+        await OnConfirm.InvokeAsync();
+    }
+}
