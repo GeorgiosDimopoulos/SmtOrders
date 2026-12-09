@@ -24,6 +24,13 @@ try
     builder.Services.AddInfrastructureServices(builder.Configuration);
     builder.Services.AddApplicationServices();
 
+    // Allow the Blazor WASM front end (a different origin) to call the API
+    var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+    builder.Services.AddCors(options => options.AddPolicy("WebClient", policy => policy
+        .WithOrigins(allowedOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+
     var app = builder.Build();
 
     app.UseSerilogRequestLogging();
@@ -35,6 +42,7 @@ try
     }
 
     app.UseHttpsRedirection();
+    app.UseCors("WebClient");
     app.UseAuthorization();
     app.MapControllers();
 
