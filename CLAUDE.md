@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-SMT (surface-mount) orders system on .NET 10: an ASP.NET Core Web API, a Blazor WebAssembly front end, and EF Core with SQLite. The solution file is `SmtOrders.slnx`. Work is in progress: the Application layer (DTOs, mappings, interfaces, services) is in place, repository implementations and the API CRUD controllers are being built, `SmtOrders.Tests` has service unit tests, and `SmtOrders.Web` has CRUD pages for orders, boards, and components (no login yet).
+SMT (surface-mount) orders system on .NET 10: an ASP.NET Core Web API, a Blazor WebAssembly front end, and EF Core with SQLite. The solution file is `SmtOrders.slnx`. The Application layer, repositories, CRUD API controllers with Serilog logging, and service unit tests (`SmtOrders.Tests`) are in place. `SmtOrders.Web` has CRUD pages for orders, boards, and components. Still open: login/authentication, CI/CD, and Docker.
 
 ## Commands
 
