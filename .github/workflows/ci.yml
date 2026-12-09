@@ -23,6 +23,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Build API and Web images
-        # Skipped until docker-compose.yml is on the branch
-        if: ${{ hashFiles('docker-compose.yml') != '' }}
         run: docker compose build

@@ -35,7 +35,7 @@ Clean-architecture layering. Project references run: `Api → Application, Infra
 
 ## CI
 
-`.github/workflows/ci.yml` runs on PRs and pushes to `main`: restore, build and test the solution in Release, then `docker compose build` once `docker-compose.yml` exists. Keep it green; run `dotnet test` locally before pushing.
+`.github/workflows/ci.yml` runs on PRs and pushes to `main`: restore, build and test the solution in Release, and build the API and Web images with `docker compose build`. Keep it green; run `dotnet test` locally before pushing.
 
 ## Conventions
 - Light Clean Architecture: no CQRS, MediatR or AutoMapper.
