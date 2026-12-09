@@ -1,6 +1,109 @@
 @SmtOrders.Api_HostAddress = http://localhost:5119
 
+### ---------- Orders ----------
+
 GET {{SmtOrders.Api_HostAddress}}/api/orders
 Accept: application/json
+
+###
+
+GET {{SmtOrders.Api_HostAddress}}/api/orders/1
+Accept: application/json
+
+###
+
+POST {{SmtOrders.Api_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "description": "Order A",
+  "orderDate": "2026-12-08T10:00:00Z"
+}
+
+###
+
+PUT {{SmtOrders.Api_HostAddress}}/api/orders/1
+Content-Type: application/json
+
+{
+  "description": "Order A (updated)",
+  "orderDate": "2026-12-09T10:00:00Z"
+}
+
+###
+
+DELETE {{SmtOrders.Api_HostAddress}}/api/orders/1
+
+### ---------- Boards ----------
+
+GET {{SmtOrders.Api_HostAddress}}/api/boards
+Accept: application/json
+
+###
+
+GET {{SmtOrders.Api_HostAddress}}/api/boards/1
+Accept: application/json
+
+###
+
+POST {{SmtOrders.Api_HostAddress}}/api/boards
+Content-Type: application/json
+
+{
+  "description": "Board 1",
+  "length": 100,
+  "width": 50,
+  "orderId": 1
+}
+
+###
+
+PUT {{SmtOrders.Api_HostAddress}}/api/boards/1
+Content-Type: application/json
+
+{
+  "description": "Board 1 (updated)",
+  "length": 120,
+  "width": 60
+}
+
+###
+
+DELETE {{SmtOrders.Api_HostAddress}}/api/boards/1
+
+### ---------- Components ----------
+
+GET {{SmtOrders.Api_HostAddress}}/api/components
+Accept: application/json
+
+###
+
+GET {{SmtOrders.Api_HostAddress}}/api/components/1
+Accept: application/json
+
+###
+
+POST {{SmtOrders.Api_HostAddress}}/api/components
+Content-Type: application/json
+
+{
+  "description": "Resistor 10k 0402",
+  "quantity": 200,
+  "boardId": 1
+}
+
+###
+
+PUT {{SmtOrders.Api_HostAddress}}/api/components/1
+Content-Type: application/json
+
+{
+  "description": "Resistor 10k 0402 (updated)",
+  "quantity": 250
+}
+
+###
+
+DELETE {{SmtOrders.Api_HostAddress}}/api/components/1
 
 ###
