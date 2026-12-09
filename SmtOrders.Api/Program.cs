@@ -35,7 +35,7 @@ try
 
     var app = builder.Build();
 
-    // Create or upgrade the SQLite database on startup, so a fresh container (or clone) works without 'dotnet ef'
+    // Creates the database (or applies pending migrations) so a fresh server works without running 'dotnet ef' by hand
     using (var scope = app.Services.CreateScope())
     {
         scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();

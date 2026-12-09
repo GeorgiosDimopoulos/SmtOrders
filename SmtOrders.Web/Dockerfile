@@ -1,24 +1,22 @@
-# Build context is the repository root: docker build -f SmtOrders.Web/Dockerfile .
+# Build context is the repository root (see docker-compose.yml)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY SmtOrders.Domain/SmtOrders.Domain.csproj SmtOrders.Domain/
-COPY SmtOrders.Application/SmtOrders.Application.csproj SmtOrders.Application/
 COPY SmtOrders.Web/SmtOrders.Web.csproj SmtOrders.Web/
+COPY SmtOrders.Application/SmtOrders.Application.csproj SmtOrders.Application/
+COPY SmtOrders.Domain/SmtOrders.Domain.csproj SmtOrders.Domain/
 RUN dotnet restore SmtOrders.Web/SmtOrders.Web.csproj
 
-COPY SmtOrders.Domain/ SmtOrders.Domain/
-COPY SmtOrders.Application/ SmtOrders.Application/
 COPY SmtOrders.Web/ SmtOrders.Web/
-RUN dotnet publish SmtOrders.Web/SmtOrders.Web.csproj -c Release -o /app/publish --no-restore
+COPY SmtOrders.Application/ SmtOrders.Application/
+COPY SmtOrders.Domain/ SmtOrders.Domain/
+RUN dotnet publish SmtOrders.Web/SmtOrders.Web.csproj -c Release -o /out --no-restore
 
-# Blazor WASM is static files once published, so nginx serves it
 FROM nginx:alpine AS final
-COPY SmtOrders.Web/docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/publish/wwwroot /usr/share/nginx/html
-
-# The browser calls the API directly, so the address must be the one the browser can reach
-ARG API_BASE_URL=http://localhost:5119
-RUN rm -f /usr/share/nginx/html/appsettings.json.br /usr/share/nginx/html/appsettings.json.gz \
- && printf '{\n  "ApiBaseUrl": "%s"\n}\n' "$API_BASE_URL" > /usr/share/nginx/html/appsettings.json
+COPY --from=build /out/wwwroot /usr/share/nginx/html
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# Runs on container start, before nginx: writes appsettings.Production.json from $API_BASE_URL
+COPY docker/40-api-base-url.sh /docker-entrypoint.d/40-api-base-url.sh
+RUN chmod +x /docker-entrypoint.d/40-api-base-url.sh
+ENV API_BASE_URL=http://localhost:8080
 EXPOSE 80
