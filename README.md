@@ -27,13 +27,16 @@ Light Clean Architecture:
 ```bash
 dotnet build SmtOrders.slnx
 dotnet ef database update --project SmtOrders.Infrastructure --startup-project SmtOrders.Api
-dotnet run --project SmtOrders.Api     # https://localhost:7055
+dotnet run --project SmtOrders.Api --launch-profile https   # https://localhost:7055
+dotnet run --project SmtOrders.Web --launch-profile https   # https://localhost:7008
 dotnet test
 ```
 
+Run the API and the Web app side by side, then open https://localhost:7008. The Web app reads the API address from `SmtOrders.Web/wwwroot/appsettings.json` (`ApiBaseUrl`), and the API only accepts browser calls from the origins in `Cors:AllowedOrigins` in `SmtOrders.Api/appsettings.json`. Change both if you use other ports.
+
 ## Status
 
-Early development. The domain model and database are in place; the API endpoints and UI are in progress.
+The domain model, database, CRUD API with Serilog logging, unit tests, and a Blazor UI for orders, boards, and components are in place. Login and deployment are next.
 
 ## Contributing
 
