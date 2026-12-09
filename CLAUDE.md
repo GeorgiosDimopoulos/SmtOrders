@@ -34,6 +34,10 @@ Clean-architecture layering. Project references run: `Api → Application, Infra
 - **Api**: controllers go in `Controllers/`. `Program.cs` registers `AppDbContext` with SQLite using the `DefaultConnection` connection string (`Data Source=smtorders.db`, resolved relative to the working directory). OpenAPI is mapped only in Development. Serilog is configured only here (`AddSerilog` + `UseSerilogRequestLogging` in `Program.cs`, sinks and levels in the `Serilog` section of appsettings, files under `logs/`); the other layers log through `ILogger<T>` only. CORS is configured in `Program.cs` (policy `WebClient`) from `Cors:AllowedOrigins` in appsettings; add the Web app's origin there when its address changes. On startup `Program.cs` applies pending migrations (`Database.Migrate()`), so a fresh clone or container gets its database without `dotnet ef`. Use `SmtOrders.Api.http` for manual requests. `*.db` files are gitignored.
 - **Web** (Blazor WASM, MudBlazor): `Pages/` has `Orders` (`/`), `OrderDetails` (`/orders/{id}`) and `BoardDetails` (`/boards/{id}`); `Components/` holds the add/edit dialogs (`OrderDialog`, `BoardDialog`, `ComponentDialog`) and `ApiComponentBase` (busy flag, error message, `RunAsync`); `Services/` holds one typed `HttpClient` wrapper per resource (`OrdersApiClient`, `BoardsApiClient`, `ComponentsApiClient`, no interfaces), registered by `AddApiClients()`. The API address comes from `ApiBaseUrl` in `wwwroot/appsettings.json` (in Docker, `docker/40-api-base-url.sh` writes `appsettings.Production.json` from the `API_BASE_URL` env var at container start).
 
+## CI
+
+`.github/workflows/ci.yml` runs on PRs and pushes to `main`: restore, build and test the solution in Release, and build the API and Web images with `docker compose build`. Keep it green; run `dotnet test` locally before pushing.
+
 ## Conventions
 - Light Clean Architecture: no CQRS, MediatR or AutoMapper.
 - Repository interfaces live in Application; implementations in Infrastructure.
