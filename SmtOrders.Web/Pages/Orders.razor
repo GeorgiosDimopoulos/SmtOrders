@@ -1,0 +1,95 @@
+﻿@page "/"
+@using SmtOrders.Application.DTOs
+
+@inherits ApiComponentBase
+
+@inject OrdersApiClient OrdersApi
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Orders</PageTitle>
+
+<MudStack Row Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4">Orders</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAsync">New order</MudButton>
+</MudStack>
+
+@if (ErrorMessage is not null)
+{
+    <MudAlert Severity="Severity.Error" ShowCloseIcon="true" CloseIconClicked="() => ErrorMessage = null" Class="mb-4">@ErrorMessage</MudAlert>
+}
+
+<MudTable T="OrderDto" Items="orders" Loading="IsBusy" Hover="true" Filter="Matches">
+    <ToolBarContent>
+        <MudSpacer />
+        <MudTextField @bind-Value="search" Placeholder="Search" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Class="mt-0" />
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>#</MudTh>
+        <MudTh>Description</MudTh>
+        <MudTh>Order date</MudTh>
+        <MudTh>Last change</MudTh>
+        <MudTh Style="text-align:right">Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.Id</MudTd>
+        <MudTd><MudLink Href="@($"orders/{context.Id}")">@context.Description</MudLink></MudTd>
+        <MudTd>@context.OrderDate.ToString("yyyy-MM-dd")</MudTd>
+        <MudTd>@((context.UpdatedAt ?? context.CreatedAt).ToString("yyyy-MM-dd HH:mm"))</MudTd>
+        <MudTd Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => EditAsync(context)" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(context)" />
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>No orders yet. Create the first one with New order.</NoRecordsContent>
+</MudTable>
+
+@code {
+    private IReadOnlyList<OrderDto> orders = [];
+    private string search = string.Empty;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () => orders = await OrdersApi.GetAllAsync());
+
+    private bool Matches(OrderDto o) =>
+        string.IsNullOrWhiteSpace(search) || o.Description.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+    private async Task AddAsync()
+    {
+        var result = await (await DialogService.ShowAsync<OrderDialog>("New order")).Result;
+        if (result is { Canceled: false, Data: UpdateOrderDto m }
+            && await RunAsync(() => OrdersApi.CreateAsync(new CreateOrderDto { Description = m.Description, OrderDate = m.OrderDate })))
+        {
+            Snackbar.Add("Order created", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task EditAsync(OrderDto o)
+    {
+        var parameters = new DialogParameters<OrderDialog>
+        {
+            { x => x.Model, new UpdateOrderDto { Description = o.Description, OrderDate = o.OrderDate } }
+        };
+        var result = await (await DialogService.ShowAsync<OrderDialog>($"Edit order #{o.Id}", parameters)).Result;
+        if (result is { Canceled: false, Data: UpdateOrderDto m } && await RunAsync(() => OrdersApi.UpdateAsync(o.Id, m)))
+        {
+            Snackbar.Add("Order updated", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(OrderDto o)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete order", $"Delete \"{o.Description}\" with all its boards and components?",
+            yesText: "Delete", cancelText: "Cancel");
+        if (confirmed == true && await RunAsync(() => OrdersApi.DeleteAsync(o.Id)))
+        {
+            Snackbar.Add("Order deleted", Severity.Success);
+            await LoadAsync();
+        }
+    }
+}
