@@ -17,7 +17,7 @@ dotnet test --filter "FullyQualifiedName~SomeTestName"   # single test
 docker compose up --build                   # API on :8080, Web on :8081
 ```
 
-EF migrations live in the Infrastructure project, but the Api project is the startup project (it holds the connection string and `Microsoft.EntityFrameworkCore.Design`):
+The Api applies pending migrations on startup (`Database.Migrate()` in `Program.cs`), so a fresh database needs no manual `dotnet ef database update`. EF migrations live in the Infrastructure project, but the Api project is the startup project (it holds the connection string and `Microsoft.EntityFrameworkCore.Design`):
 
 ```bash
 dotnet ef migrations add <Name> --project SmtOrders.Infrastructure --startup-project SmtOrders.Api
@@ -37,6 +37,15 @@ Clean-architecture layering. Project references run: `Api → Application, Infra
 ## CI
 
 `.github/workflows/ci.yml` runs on PRs and pushes to `main`: restore, build and test the solution in Release, and build the API and Web images with `docker compose build`. Keep it green; run `dotnet test` locally before pushing.
+
+## Docker
+
+Build context for both images is the repository root (`.dockerignore` is there too).
+
+- **Api** (`SmtOrders.Api/Dockerfile`): multi-stage SDK → `aspnet:10.0`, runs as non-root on port 8080. The connection string is overridden to `/data/smtorders.db`; compose mounts the `smtorders-data` volume at `/data` and `smtorders-logs` at `/app/logs`. A new project referenced by the Api must also be added to the Dockerfile's `COPY` lines.
+- **Web** (`SmtOrders.Web/Dockerfile`): the published `wwwroot` is served by nginx (`docker/nginx.conf`, SPA fallback to `index.html`). Blazor WASM runs in the browser, so `API_BASE_URL` must be an address the *browser* can reach, not the compose service name. At container start `docker/40-api-base-url.sh` writes it into `appsettings.Production.json`.
+- **CORS**: compose sets `Cors__AllowedOrigins__0` on the Api to the Web origin (`http://localhost:8081`). Change it together with the Web port mapping.
+- `wwwroot/appsettings.Production.json` in the repo is only a placeholder; the container overwrites it.
 
 ## Conventions
 - Light Clean Architecture: no CQRS, MediatR or AutoMapper.
