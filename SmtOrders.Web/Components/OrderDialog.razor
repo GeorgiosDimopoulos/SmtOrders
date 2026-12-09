@@ -1,0 +1,30 @@
+﻿@using SmtOrders.Application.DTOs
+<MudDialog>
+    <DialogContent>
+        <EditForm id="order-form" Model="Model" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+            <MudTextField Label="Description" @bind-Value="Model.Description" For="() => Model.Description" Immediate="true" />
+            <MudDatePicker Label="Order date" @bind-Date="orderDate" />
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancel</MudButton>
+        <MudButton form="order-form" ButtonType="ButtonType.Submit" Color="Color.Primary" Variant="Variant.Filled">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public UpdateOrderDto Model { get; set; } = new();
+
+    private DateTime? orderDate;
+
+    protected override void OnInitialized() =>
+        orderDate = Model.OrderDate == default ? DateTime.Today : Model.OrderDate;
+
+    private void Submit()
+    {
+        Model.OrderDate = orderDate ?? DateTime.Today;
+        MudDialog.Close(DialogResult.Ok(Model));
+    }
+}

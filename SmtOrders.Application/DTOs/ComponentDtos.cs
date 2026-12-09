@@ -15,10 +15,10 @@ public record CreateComponentDto
     [Required, StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int Quantity { get; set; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int BoardId { get; set; }
 }
 
@@ -27,6 +27,6 @@ public record UpdateComponentDto
     [Required, StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int Quantity { get; set; }
 }

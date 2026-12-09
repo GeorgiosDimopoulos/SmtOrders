@@ -11,6 +11,7 @@ public class OrderRepository(AppDbContext appDbContext) : Repository<Order>(appD
     {
         return await AppDbSets.Include(o => o.Boards)
                               .ThenInclude(b => b.Components)
+                              .AsSplitQuery()
                               .AsNoTracking()
                               .FirstOrDefaultAsync(o => o.Id == id, token);
     }

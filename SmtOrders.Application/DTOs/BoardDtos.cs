@@ -17,13 +17,13 @@ public record CreateBoardDto
     [Required, StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int Length { get; set; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int Width { get; set; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int OrderId { get; set; }
 }
 
@@ -32,9 +32,9 @@ public record UpdateBoardDto
     [Required, StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int Length { get; set; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Must be at least 1.")]
     public int Width { get; set; }
 }

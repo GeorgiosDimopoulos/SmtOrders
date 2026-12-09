@@ -1,0 +1,120 @@
+@page "/orders/{Id:int}"
+@using SmtOrders.Application.DTOs
+@inherits ApiComponentBase
+@inject OrdersApiClient OrdersApi
+@inject BoardsApiClient BoardsApi
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Order #@Id</PageTitle>
+
+<MudBreadcrumbs Items="breadcrumbs" Class="pa-0 mb-2" />
+
+@if (ErrorMessage is not null)
+{
+    <MudAlert Severity="Severity.Error" ShowCloseIcon="true" CloseIconClicked="() => ErrorMessage = null" Class="mb-4">@ErrorMessage</MudAlert>
+}
+
+@if (order is null)
+{
+    @if (loaded && ErrorMessage is null)
+    {
+        <MudAlert Severity="Severity.Warning">Order #@Id was not found.</MudAlert>
+    }
+    else if (IsBusy)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+}
+else
+{
+    <MudStack Row Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+        <div>
+            <MudText Typo="Typo.h4">@order.Description</MudText>
+            <MudText Typo="Typo.subtitle1">Order date: @order.OrderDate.ToString("yyyy-MM-dd")</MudText>
+        </div>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAsync">New board</MudButton>
+    </MudStack>
+
+    <MudTable T="BoardDto" Items="order.Boards" Loading="IsBusy" Hover="true">
+        <HeaderContent>
+            <MudTh>#</MudTh>
+            <MudTh>Description</MudTh>
+            <MudTh>Length × Width</MudTh>
+            <MudTh>Components</MudTh>
+            <MudTh Style="text-align:right">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Id</MudTd>
+            <MudTd><MudLink Href="@($"boards/{context.Id}")">@context.Description</MudLink></MudTd>
+            <MudTd>@context.Length × @context.Width</MudTd>
+            <MudTd>@context.Components.Count</MudTd>
+            <MudTd Style="text-align:right">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => EditAsync(context)" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(context)" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>No boards yet. Add the first one with New board.</NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private OrderDto? order;
+    private bool loaded;
+    private List<BreadcrumbItem> breadcrumbs = [];
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await RunAsync(async () => order = await OrdersApi.GetByIdAsync(Id));
+        loaded = true;
+        breadcrumbs =
+        [
+            new("Orders", href: ""),
+            new($"Order #{Id}", href: null, disabled: true)
+        ];
+    }
+
+    private async Task AddAsync()
+    {
+        var result = await (await DialogService.ShowAsync<BoardDialog>("New board")).Result;
+        if (result is { Canceled: false, Data: UpdateBoardDto m }
+            && await RunAsync(() => BoardsApi.CreateAsync(new CreateBoardDto
+            {
+                Description = m.Description, Length = m.Length, Width = m.Width, OrderId = Id
+            })))
+        {
+            Snackbar.Add("Board created", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task EditAsync(BoardDto b)
+    {
+        var parameters = new DialogParameters<BoardDialog>
+        {
+            { x => x.Model, new UpdateBoardDto { Description = b.Description, Length = b.Length, Width = b.Width } }
+        };
+        var result = await (await DialogService.ShowAsync<BoardDialog>($"Edit board #{b.Id}", parameters)).Result;
+        if (result is { Canceled: false, Data: UpdateBoardDto m } && await RunAsync(() => BoardsApi.UpdateAsync(b.Id, m)))
+        {
+            Snackbar.Add("Board updated", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(BoardDto b)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete board", $"Delete \"{b.Description}\" with all its components?",
+            yesText: "Delete", cancelText: "Cancel");
+        if (confirmed == true && await RunAsync(() => BoardsApi.DeleteAsync(b.Id)))
+        {
+            Snackbar.Add("Board deleted", Severity.Success);
+            await LoadAsync();
+        }
+    }
+}

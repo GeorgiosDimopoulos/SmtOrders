@@ -1,0 +1,22 @@
+@using SmtOrders.Application.DTOs
+<MudDialog>
+    <DialogContent>
+        <EditForm id="board-form" Model="Model" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+            <MudTextField Label="Description" @bind-Value="Model.Description" For="() => Model.Description" Immediate="true" />
+            <MudNumericField Label="Length" @bind-Value="Model.Length" For="() => Model.Length" Min="1" Immediate="true" />
+            <MudNumericField Label="Width" @bind-Value="Model.Width" For="() => Model.Width" Min="1" Immediate="true" />
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Cancel</MudButton>
+        <MudButton form="board-form" ButtonType="ButtonType.Submit" Color="Color.Primary" Variant="Variant.Filled">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public UpdateBoardDto Model { get; set; } = new();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(Model));
+}
