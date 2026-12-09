@@ -1,11 +1,121 @@
 @page "/boards/{Id:int}"
+@using SmtOrders.Application.DTOs
+@inherits ApiComponentBase
+@inject BoardsApiClient BoardsApi
+@inject ComponentsApiClient ComponentsApi
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
 <PageTitle>Board #@Id</PageTitle>
 
-<MudText Typo="Typo.h5">Board #@Id</MudText>
-<MudText>Components for this board will be listed here.</MudText>
-<MudLink Href="">Back to orders</MudLink>
+<MudBreadcrumbs Items="breadcrumbs" Class="pa-0 mb-2" />
+
+@if (ErrorMessage is not null)
+{
+    <MudAlert Severity="Severity.Error" ShowCloseIcon="true" CloseIconClicked="() => ErrorMessage = null" Class="mb-4">@ErrorMessage</MudAlert>
+}
+
+@if (board is null)
+{
+    @if (loaded && ErrorMessage is null)
+    {
+        <MudAlert Severity="Severity.Warning">Board #@Id was not found.</MudAlert>
+    }
+    else if (IsBusy)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+}
+else
+{
+    <MudStack Row Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+        <div>
+            <MudText Typo="Typo.h4">@board.Description</MudText>
+            <MudText Typo="Typo.subtitle1">Size: @board.Length × @board.Width</MudText>
+        </div>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAsync">New component</MudButton>
+    </MudStack>
+
+    <MudTable T="ComponentDto" Items="board.Components" Loading="IsBusy" Hover="true">
+        <HeaderContent>
+            <MudTh>#</MudTh>
+            <MudTh>Description</MudTh>
+            <MudTh>Quantity</MudTh>
+            <MudTh Style="text-align:right">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Id</MudTd>
+            <MudTd>@context.Description</MudTd>
+            <MudTd>@context.Quantity</MudTd>
+            <MudTd Style="text-align:right">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => EditAsync(context)" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(context)" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>No components yet. Add the first one with New component.</NoRecordsContent>
+    </MudTable>
+}
 
 @code {
     [Parameter] public int Id { get; set; }
+
+    private BoardDto? board;
+    private bool loaded;
+    private List<BreadcrumbItem> breadcrumbs = [];
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await RunAsync(async () => board = await BoardsApi.GetByIdAsync(Id));
+        loaded = true;
+        breadcrumbs = board is null
+            ? [new("Orders", href: ""), new($"Board #{Id}", href: null, disabled: true)]
+            :
+            [
+                new("Orders", href: ""),
+                new($"Order #{board.OrderId}", href: $"orders/{board.OrderId}"),
+                new($"Board #{Id}", href: null, disabled: true)
+            ];
+    }
+
+    private async Task AddAsync()
+    {
+        var result = await (await DialogService.ShowAsync<ComponentDialog>("New component")).Result;
+        if (result is { Canceled: false, Data: UpdateComponentDto m }
+            && await RunAsync(() => ComponentsApi.CreateAsync(new CreateComponentDto
+            {
+                Description = m.Description, Quantity = m.Quantity, BoardId = Id
+            })))
+        {
+            Snackbar.Add("Component created", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task EditAsync(ComponentDto c)
+    {
+        var parameters = new DialogParameters<ComponentDialog>
+        {
+            { x => x.Model, new UpdateComponentDto { Description = c.Description, Quantity = c.Quantity } }
+        };
+        var result = await (await DialogService.ShowAsync<ComponentDialog>($"Edit component #{c.Id}", parameters)).Result;
+        if (result is { Canceled: false, Data: UpdateComponentDto m } && await RunAsync(() => ComponentsApi.UpdateAsync(c.Id, m)))
+        {
+            Snackbar.Add("Component updated", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task DeleteAsync(ComponentDto c)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete component", $"Delete \"{c.Description}\"?",
+            yesText: "Delete", cancelText: "Cancel");
+        if (confirmed == true && await RunAsync(() => ComponentsApi.DeleteAsync(c.Id)))
+        {
+            Snackbar.Add("Component deleted", Severity.Success);
+            await LoadAsync();
+        }
+    }
 }

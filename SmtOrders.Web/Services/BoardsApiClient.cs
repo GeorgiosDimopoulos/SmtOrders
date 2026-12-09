@@ -10,6 +10,16 @@ public class BoardsApiClient(HttpClient http)
     public async Task<IReadOnlyList<BoardDto>> GetAllAsync(CancellationToken ct = default) =>
         await http.GetFromJsonAsync<List<BoardDto>>(Route, ct) ?? [];
 
+    /// <summary>Returns the board with its components, or null if it does not exist.</summary>
+    public async Task<BoardDto?> GetByIdAsync(int id, CancellationToken ct = default)
+    {
+        var response = await http.GetAsync($"{Route}/{id}", ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<BoardDto>(ct);
+    }
+
     public async Task<BoardDto?> CreateAsync(CreateBoardDto dto, CancellationToken ct = default)
     {
         var response = await http.PostAsJsonAsync(Route, dto, ct);
