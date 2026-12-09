@@ -1,6 +1,6 @@
 namespace SmtOrders.Web.Services;
 
-public static class ApiClientExtensions
+public static class ServiceCollectionExtensions
 {
     /// <summary>Registers one typed HttpClient per API resource, all pointing at the same base address.</summary>
     public static IServiceCollection AddApiClients(this IServiceCollection services, Uri baseAddress)
