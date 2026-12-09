@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/*.db
+**/logs/
+.git/
+.gitignore
+.claude/
+docker-compose*.yml
+**/Dockerfile
+README.md
+CLAUDE.md
