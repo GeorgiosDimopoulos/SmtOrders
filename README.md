@@ -31,6 +31,17 @@ dotnet run --project SmtOrders.Api     # https://localhost:7055
 dotnet test
 ```
 
+## Run with Docker
+
+```bash
+docker compose up --build
+```
+
+- Web UI: http://localhost:8081
+- API: http://localhost:8080 (for example `GET /api/orders`)
+
+The API creates or upgrades the SQLite database on startup. The database and the log files live in the `smtorders-data` and `smtorders-logs` volumes, so they survive a restart; `docker compose down -v` deletes them. The Web image is the published Blazor app served by nginx; its API address comes from the `API_BASE_URL` environment variable in `docker-compose.yml`, applied when the container starts.
+
 ## Status
 
 Early development. The domain model and database are in place; the API endpoints and UI are in progress.
