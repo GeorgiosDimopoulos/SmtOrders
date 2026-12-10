@@ -28,5 +28,3 @@ xUnit + Moq, in `SmtOrders.Tests/` (`Services/` for service tests, `Repositories
 dotnet test
 dotnet test --filter "FullyQualifiedName~OrderServiceTests"
 ```
-
-Moq isn't referenced in `SmtOrders.Tests.csproj` yet. Add it with `dotnet add SmtOrders.Tests package Moq` when the first service test is written.

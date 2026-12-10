@@ -44,7 +44,7 @@ The API creates or upgrades the SQLite database on startup. The database and the
 
 ## Status
 
-Early development. The domain model and database are in place; the API endpoints and UI are in progress.
+The API (CRUD for orders, boards and components, with JWT login), the Blazor UI, the service unit tests, CI and the Docker setup are in place.
 
 ## Contributing
 
