@@ -1,5 +1,6 @@
 @page "/orders/{Id:int}"
 @using SmtOrders.Application.DTOs
+@attribute [Authorize]
 @inherits ApiComponentBase
 @inject OrdersApiClient OrdersApi
 @inject BoardsApiClient BoardsApi

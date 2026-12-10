@@ -1,7 +1,12 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using SmtOrders.Application;
+using SmtOrders.Application.Options;
 using SmtOrders.Infrastructure;
+using SmtOrders.Infrastructure.Auth;
 using SmtOrders.Infrastructure.DataAccess;
 
 // Bootstrap logger: used only until the host is built, so startup errors are still logged
@@ -25,6 +30,30 @@ try
     builder.Services.AddOpenApi();
     builder.Services.AddInfrastructureServices(builder.Configuration);
     builder.Services.AddApplicationServices();
+
+    // JWT bearer authentication: the token is issued by AuthController and validated here on every request
+    var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+    if (jwt.Key.Length < 32)
+        throw new InvalidOperationException("Jwt:Key must be set to at least 32 characters (user-secrets or the Jwt__Key environment variable).");
+
+    // The single admin login; without it nobody could log in, so fail at startup instead
+    var admin = builder.Configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>() ?? new AuthOptions();
+    if (string.IsNullOrWhiteSpace(admin.Username) || string.IsNullOrWhiteSpace(admin.Password))
+        throw new InvalidOperationException("Auth:Username and Auth:Password must be set (user-secrets or the Auth__Username / Auth__Password environment variables).");
+
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        });
+    builder.Services.AddAuthorization();
 
     // Allow the Blazor WASM front end (a different origin) to call the API
     var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -51,6 +80,7 @@ try
 
     app.UseHttpsRedirection();
     app.UseCors("WebClient");
+    app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
 

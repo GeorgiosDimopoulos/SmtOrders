@@ -1,19 +1,38 @@
 @SmtOrders.Api_HostAddress = http://localhost:5119
 
+### ---------- Auth ----------
+# Run this first; the token is reused by the requests below (user/password come from user-secrets, see CLAUDE.md)
+
+# @name login
+POST {{SmtOrders.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin123!"
+}
+
+###
+
+@token = {{login.response.body.$.token}}
+
 ### ---------- Orders ----------
 
 GET {{SmtOrders.Api_HostAddress}}/api/orders
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ###
 
 GET {{SmtOrders.Api_HostAddress}}/api/orders/1
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ###
 
 POST {{SmtOrders.Api_HostAddress}}/api/orders
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "description": "Order A",
@@ -24,6 +43,7 @@ Content-Type: application/json
 
 PUT {{SmtOrders.Api_HostAddress}}/api/orders/1
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "description": "Order A (updated)",
@@ -38,16 +58,19 @@ DELETE {{SmtOrders.Api_HostAddress}}/api/orders/1
 
 GET {{SmtOrders.Api_HostAddress}}/api/boards
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ###
 
 GET {{SmtOrders.Api_HostAddress}}/api/boards/1
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ###
 
 POST {{SmtOrders.Api_HostAddress}}/api/boards
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "description": "Board 1",
@@ -60,6 +83,7 @@ Content-Type: application/json
 
 PUT {{SmtOrders.Api_HostAddress}}/api/boards/1
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "description": "Board 1 (updated)",
@@ -75,16 +99,19 @@ DELETE {{SmtOrders.Api_HostAddress}}/api/boards/1
 
 GET {{SmtOrders.Api_HostAddress}}/api/components
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ###
 
 GET {{SmtOrders.Api_HostAddress}}/api/components/1
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ###
 
 POST {{SmtOrders.Api_HostAddress}}/api/components
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "description": "Resistor 10k 0402",
@@ -96,6 +123,7 @@ Content-Type: application/json
 
 PUT {{SmtOrders.Api_HostAddress}}/api/components/1
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
   "description": "Resistor 10k 0402 (updated)",

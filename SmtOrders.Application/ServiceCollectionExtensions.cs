@@ -11,6 +11,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IBoardService, BoardService>();
         services.AddScoped<IComponentService, ComponentService>();
+        services.AddScoped<IAuthService, AuthService>();
 
         return services;
     }

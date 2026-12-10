@@ -23,4 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Build API and Web images
+        # compose requires these variables even for a build; the values are only placeholders and never used
+        env:
+          JWT_KEY: ci-placeholder-not-a-real-signing-key
+          ADMIN_PASSWORD: ci-placeholder
         run: docker compose build
