@@ -5,13 +5,12 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using SmtOrders.Application.DTOs;
 using SmtOrders.Application.Interfaces;
-using SmtOrders.Domain.Entities;
 
 namespace SmtOrders.Infrastructure.Auth;
 
 public class JwtTokenGenerator(IOptions<JwtOptions> options) : ITokenGenerator
 {
-    public TokenDto Generate(User user)
+    public TokenDto Generate(string username)
     {
         var jwt = options.Value;
         var expires = DateTime.UtcNow.AddMinutes(jwt.ExpiryMinutes);
@@ -20,8 +19,8 @@ public class JwtTokenGenerator(IOptions<JwtOptions> options) : ITokenGenerator
         {
             Subject = new ClaimsIdentity(
             [
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                new Claim(JwtRegisteredClaimNames.UniqueName, user.Username)
+                new Claim(JwtRegisteredClaimNames.Sub, username),
+                new Claim(JwtRegisteredClaimNames.UniqueName, username)
             ]),
             Issuer = jwt.Issuer,
             Audience = jwt.Audience,

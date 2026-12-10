@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmtOrders.Application.Interfaces;
 using SmtOrders.Application.Interfaces.IRepositories;
+using SmtOrders.Application.Options;
 using SmtOrders.Infrastructure.Auth;
 using SmtOrders.Infrastructure.DataAccess;
 using SmtOrders.Infrastructure.Repositories;
@@ -20,10 +21,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IBoardRepository, BoardRepository>();
-        services.AddScoped<IUserRepository, UserRepository>();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
-        services.AddSingleton<IPasswordHasher, Auth.PasswordHasher>();
+        services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
         services.AddSingleton<ITokenGenerator, JwtTokenGenerator>();
 
         return services;

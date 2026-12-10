@@ -1,43 +1,36 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SmtOrders.Application.DTOs;
 using SmtOrders.Application.Interfaces;
-using SmtOrders.Application.Interfaces.IRepositories;
 using SmtOrders.Application.Interfaces.IServices;
-using SmtOrders.Domain.Entities;
+using SmtOrders.Application.Options;
 
 namespace SmtOrders.Application.Services;
 
+/// <summary>Checks the login against the single admin account from config (no users table).</summary>
 public class AuthService(
-    IUserRepository users,
-    IPasswordHasher passwordHasher,
+    IOptions<AuthOptions> options,
     ITokenGenerator tokenGenerator,
-    IUnitOfWork unitOfWork,
     ILogger<AuthService> logger) : IAuthService
 {
-    public async Task<TokenDto?> LoginAsync(LoginDto dto, CancellationToken token = default)
+    public TokenDto? Login(LoginDto dto)
     {
-        var user = await users.GetByUsernameAsync(dto.Username, token);
+        var admin = options.Value;
+        var usernameOk = string.Equals(dto.Username, admin.Username, StringComparison.OrdinalIgnoreCase);
+        // Constant-time compare so response timing does not leak how much of the password was right
+        var passwordOk = CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(dto.Password), Encoding.UTF8.GetBytes(admin.Password));
 
-        // Same message for "unknown user" and "wrong password" so the log (and the API) do not reveal which one failed
-        if (user is null || !passwordHasher.Verify(user.PasswordHash, dto.Password))
+        // Same result for "unknown user" and "wrong password" so neither the log nor the API reveals which one failed
+        if (!usernameOk || !passwordOk)
         {
             logger.LogWarning("Failed login attempt for username {Username}.", dto.Username);
             return null;
         }
 
-        logger.LogInformation("User {Username} (ID {UserId}) logged in.", user.Username, user.Id);
-        return tokenGenerator.Generate(user);
-    }
-
-    public async Task EnsureUserAsync(string username, string password, CancellationToken token = default)
-    {
-        if (await users.GetByUsernameAsync(username, token) is not null)
-            return;
-
-        var user = new User { Username = username, PasswordHash = passwordHasher.Hash(password) };
-        await users.AddAsync(user, token);
-        await unitOfWork.SaveChangesAsync(token);
-
-        logger.LogInformation("User {Username} has been created.", username);
+        logger.LogInformation("User {Username} logged in.", admin.Username);
+        return tokenGenerator.Generate(admin.Username);
     }
 }

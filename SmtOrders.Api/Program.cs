@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using SmtOrders.Application;
-using SmtOrders.Application.Interfaces.IServices;
+using SmtOrders.Application.Options;
 using SmtOrders.Infrastructure;
 using SmtOrders.Infrastructure.Auth;
 using SmtOrders.Infrastructure.DataAccess;
@@ -36,6 +36,11 @@ try
     if (jwt.Key.Length < 32)
         throw new InvalidOperationException("Jwt:Key must be set to at least 32 characters (user-secrets or the Jwt__Key environment variable).");
 
+    // The single admin login; without it nobody could log in, so fail at startup instead
+    var admin = builder.Configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>() ?? new AuthOptions();
+    if (string.IsNullOrWhiteSpace(admin.Username) || string.IsNullOrWhiteSpace(admin.Password))
+        throw new InvalidOperationException("Auth:Username and Auth:Password must be set (user-secrets or the Auth__Username / Auth__Password environment variables).");
+
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -63,12 +68,6 @@ try
     using (var scope = app.Services.CreateScope())
     {
         scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
-
-        // Seeds the first account so there is someone to log in as; skipped when the credentials are not configured
-        var seedUsername = builder.Configuration["Auth:SeedUsername"];
-        var seedPassword = builder.Configuration["Auth:SeedPassword"];
-        if (!string.IsNullOrWhiteSpace(seedUsername) && !string.IsNullOrWhiteSpace(seedPassword))
-            await scope.ServiceProvider.GetRequiredService<IAuthService>().EnsureUserAsync(seedUsername, seedPassword);
     }
 
     app.UseSerilogRequestLogging();

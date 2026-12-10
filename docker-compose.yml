@@ -10,8 +10,8 @@ services:
       Cors__AllowedOrigins__0: "http://localhost:8081"
       # Required: the API refuses to start without a signing key (32+ chars). Set JWT_KEY in your shell or a .env file.
       Jwt__Key: "${JWT_KEY:?Set JWT_KEY to a random string of at least 32 characters}"
-      Auth__SeedUsername: "${SEED_USERNAME:-admin}"
-      Auth__SeedPassword: "${SEED_PASSWORD:?Set SEED_PASSWORD for the first login}"
+      Auth__Username: "${ADMIN_USERNAME:-admin}"
+      Auth__Password: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD for the admin login}"
     volumes:
       - smtorders-data:/data
       - smtorders-logs:/app/logs

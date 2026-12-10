@@ -11,9 +11,9 @@ namespace SmtOrders.Api.Controllers;
 public class AuthController(IAuthService authService) : ControllerBase
 {
     [HttpPost("login")]
-    public async Task<ActionResult<TokenDto>> Login([FromBody] LoginDto dto, CancellationToken cancellationToken)
+    public ActionResult<TokenDto> Login([FromBody] LoginDto dto)
     {
-        var token = await authService.LoginAsync(dto, cancellationToken);
+        var token = authService.Login(dto);
         return token is null ? Unauthorized() : Ok(token);
     }
 }
